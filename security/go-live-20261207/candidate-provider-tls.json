@@ -1,0 +1,5 @@
+{
+  "passed": true,
+  "http": "404",
+  "scope": "candidate OS HTTPS trust/connectivity to active provider, no API key and no model invocation"
+}

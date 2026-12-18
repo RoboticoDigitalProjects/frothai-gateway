@@ -1,0 +1,29 @@
+.env
+.env.*
+.git
+certs
+backups
+security
+state
+**/node_modules
+**/.next
+portal/dist
+portal/out
+**/__pycache__
+*.log
+*.json
+!portal/package.json
+!portal/package-lock.json
+!config/ui/branding.json
+tests
+
+!portal/tsconfig.json
+
+!runtime-go/openapi.json
+
+# Sensitive manual migration bundles
+migration-packages/
+data/
+
+# Generated code update archives
+releases/

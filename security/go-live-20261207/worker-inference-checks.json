@@ -1,0 +1,36 @@
+{
+  "checks": [
+    {
+      "worker": "runtime-a",
+      "http": 200,
+      "inference_status": 200,
+      "passed": true,
+      "seconds": 0.398,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 30,
+        "total_tokens": 55
+      },
+      "trace_id": "203f5a7069d73b012e52f5104aa49eac9b3c9b282cbb9bfc",
+      "scope": "private node-authenticated worker inference using existing key scope; not a public application-key test",
+      "trace_persisted": true
+    },
+    {
+      "worker": "runtime-b",
+      "http": 200,
+      "inference_status": 200,
+      "passed": true,
+      "seconds": 0.552,
+      "usage": {
+        "completion_tokens": 25,
+        "prompt_tokens": 30,
+        "total_tokens": 55
+      },
+      "trace_id": "6a5009d29063cf81531919129171ec355dbe34191391d1ae",
+      "scope": "private node-authenticated worker inference using existing key scope; not a public application-key test",
+      "trace_persisted": true
+    }
+  ],
+  "passed": true,
+  "provider_requests": 2
+}

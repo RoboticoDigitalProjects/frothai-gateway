@@ -1,0 +1,12 @@
+{
+  "old_image": "sha256:d3b0057cd6d22d6fca1b0b11d0e1a25adb4dc73f85512a563fba946256f3d107",
+  "runtime_tags": [
+    "frothai-production-gateway:20261205"
+  ],
+  "runtime_container_ids": {
+    "database": "bc81dddf8c79ef54d39aa9011141b27d5f099ac049b46c72aa2632a4ce019790",
+    "control-plane": "7eb08f823a3f0d0d4061da74964ad96ebcb429b067f16bdd90d97c369fd86445",
+    "runtime-a": "29b0e33b07e56c52a43be4cc8da9140cd8a86faecd744cb27db26ce32c9c7e12",
+    "runtime-b": "ac0e64314b2365a41b41ab84ac36dab7f2a237c2f14ae6ebfec2cd0f9a490564"
+  }
+}

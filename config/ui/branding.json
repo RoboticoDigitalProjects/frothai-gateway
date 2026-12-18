@@ -1,0 +1,11 @@
+{
+  "productName": "FrothAI Gateway",
+  "tagline": "One endpoint. Every model.",
+  "logoUrl": "/branding/assets/froth-lockup.svg",
+  "logoAlt": "FROTH AI Gateway",
+  "headerMessage": "Model infrastructure",
+  "footerMessage": "FrothAI Gateway \u00b7 Model access, governed.",
+  "loginHeading": "Your models.\nUnder control.",
+  "loginMessage": "Build with the models you trust. Manage their access, execution and evidence in one place.",
+  "logoMarkUrl": "/branding/assets/froth-mark.svg"
+}

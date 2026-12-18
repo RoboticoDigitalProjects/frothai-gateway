@@ -1,0 +1,10 @@
+# Secrets & environment
+.env
+.env.*
+!.env.example
+
+# Private TLS material
+certs/
+
+# License
+config/license/

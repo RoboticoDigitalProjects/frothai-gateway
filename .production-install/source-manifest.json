@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "kind": "froth-contabo-production-state",
+  "created_utc": "20261205T065009Z",
+  "source": "Contabo preproduction",
+  "images": {
+    "gateway": {
+      "id": "sha256:d3b0057cd6d22d6fca1b0b11d0e1a25adb4dc73f85512a563fba946256f3d107",
+      "os": "linux",
+      "architecture": "amd64"
+    },
+    "database": {
+      "id": "sha256:d61712758cfed9535a29dc21c1997d3561580271a8752aed60e008e38df66273",
+      "os": "linux",
+      "architecture": "amd64"
+    }
+  },
+  "images_included": true,
+  "runtime_source_sha256": "4989056a4a90d7ee18f06530775209b6fabe7ecc217d71936820bcd34e338249",
+  "contains_secrets": true,
+  "database_format": "PostgreSQL 16 custom dump",
+  "production_reset": "Sessions/platform tokens/invitations/worker registry/worker health/cache/quotas/request logs are reset on restore; accounts, provider secrets, MFA enrollment, inference keys, configs, prompts, guards and administrative audit history are preserved."
+}

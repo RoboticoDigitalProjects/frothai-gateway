@@ -1,0 +1,288 @@
+{
+  "utc": "2026-12-07T08:31:47.907415+00:00",
+  "host": "i-04c26455e1492c559",
+  "public_origin": "https://frothaigw.roboticodigital.com",
+  "whole_portkey_cutover_approved": false,
+  "running_security_refresh_applied": false,
+  "worker_checks": {
+    "checks": [
+      {
+        "worker": "runtime-a",
+        "http": 200,
+        "inference_status": 200,
+        "passed": true,
+        "seconds": 0.398,
+        "usage": {
+          "completion_tokens": 25,
+          "prompt_tokens": 30,
+          "total_tokens": 55
+        },
+        "trace_id": "203f5a7069d73b012e52f5104aa49eac9b3c9b282cbb9bfc",
+        "scope": "private node-authenticated worker inference using existing key scope; not a public application-key test",
+        "trace_persisted": true
+      },
+      {
+        "worker": "runtime-b",
+        "http": 200,
+        "inference_status": 200,
+        "passed": true,
+        "seconds": 0.552,
+        "usage": {
+          "completion_tokens": 25,
+          "prompt_tokens": 30,
+          "total_tokens": 55
+        },
+        "trace_id": "6a5009d29063cf81531919129171ec355dbe34191391d1ae",
+        "scope": "private node-authenticated worker inference using existing key scope; not a public application-key test",
+        "trace_persisted": true
+      }
+    ],
+    "passed": true,
+    "provider_requests": 2
+  },
+  "current_image_scan": {
+    "utc": "2026-12-07T08:23:35.420831+00:00",
+    "checks": [
+      {
+        "image": "gateway",
+        "complete": true,
+        "findings": [
+          {
+            "id": "CVE-2026-140044",
+            "package": "busybox",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r31"
+          },
+          {
+            "id": "CVE-2026-140044",
+            "package": "busybox-binsh",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r31"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "package": "libcrypto3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "package": "libcrypto3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "package": "libssl3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "package": "libssl3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-140044",
+            "package": "ssl_client",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r31"
+          }
+        ],
+        "passed": false
+      },
+      {
+        "image": "database",
+        "complete": true,
+        "findings": [
+          {
+            "id": "CVE-2026-140044",
+            "package": "busybox",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r32"
+          },
+          {
+            "id": "CVE-2026-140044",
+            "package": "busybox-binsh",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r32"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "package": "libcrypto3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "package": "libcrypto3",
+            "severity": "HIGH",
+            "fixed": "3.5.9-r2"
+          },
+          {
+            "id": "CVE-2026-107494",
+            "package": "libssl3",
+            "severity": "HIGH",
+            "fixed": "3.5.10-r0"
+          },
+          {
+            "id": "CVE-2026-124709",
+            "package": "libssl3",
+            "severity": "HIGH",
+            "fixed": "3.5.9-r2"
+          },
+          {
+            "id": "CVE-2026-11979",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r5"
+          },
+          {
+            "id": "CVE-2026-86138",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r4"
+          },
+          {
+            "id": "CVE-2026-86139",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r4"
+          },
+          {
+            "id": "CVE-2026-86140",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r4"
+          },
+          {
+            "id": "CVE-2026-86142",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r4"
+          },
+          {
+            "id": "CVE-2026-86143",
+            "package": "libxml2",
+            "severity": "HIGH",
+            "fixed": "2.13.9-r4"
+          },
+          {
+            "id": "CVE-2026-140044",
+            "package": "ssl_client",
+            "severity": "HIGH",
+            "fixed": "1.37.0-r32"
+          }
+        ],
+        "passed": false
+      }
+    ],
+    "passed": false
+  },
+  "candidate_image_scan": {
+    "utc": "2026-12-07T08:25:13.334496+00:00",
+    "checks": [
+      {
+        "image": "frothai-production-gateway:security-20261207",
+        "binary_or_database_version_unchanged": true,
+        "findings": [],
+        "passed": true
+      },
+      {
+        "image": "frothai-production-postgres:security-20261207",
+        "binary_or_database_version_unchanged": true,
+        "findings": [],
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "deployed": false
+  },
+  "candidate_smoke": {
+    "checks": [
+      {
+        "check": "control-plane candidate TLS readiness",
+        "passed": true
+      },
+      {
+        "check": "runtime-a candidate TLS readiness",
+        "passed": true
+      },
+      {
+        "check": "runtime-b candidate TLS readiness",
+        "passed": true
+      },
+      {
+        "check": "candidate isolated company signup and secure session cookie",
+        "passed": true
+      }
+    ],
+    "passed": true,
+    "production_containers_changed": false
+  },
+  "backup_restore": {
+    "backup": "/opt/froth-backups/froth-aws-recovery-20261207T082149Z.tgz",
+    "checksum_valid": true,
+    "isolated_restore": true,
+    "credentials_decrypt": true,
+    "encrypted_secret_count": 2,
+    "resource_counts": {
+      "migrations": 1,
+      "prompts": 21,
+      "guardrails": 10,
+      "pipelines": 30,
+      "providers": 16
+    },
+    "passed": true
+  },
+  "config_scope": {
+    "total": 30,
+    "enabled": 4,
+    "imported": 27,
+    "imported_enabled": 1,
+    "with_migration_blockers": 5
+  },
+  "mfa_enrolled_accounts": 0,
+  "row_security": [
+    {
+      "tablename": "events",
+      "rowsecurity": false
+    },
+    {
+      "tablename": "resources",
+      "rowsecurity": false
+    },
+    {
+      "tablename": "secrets",
+      "rowsecurity": false
+    },
+    {
+      "tablename": "tokens",
+      "rowsecurity": false
+    },
+    {
+      "tablename": "users",
+      "rowsecurity": false
+    }
+  ],
+  "notes": [
+    "28 anonymous public checks passed; user confirmed login and public chat.",
+    "Existing application prompt-render plus RAG/chat end-to-end test remains pending with the application key.",
+    "Selected imported KB config has no attached prompt or guardrails; application-rendered prompts are separate.",
+    "Other imported configurations remain disabled; moderation/published-parameter blockers were not bypassed.",
+    "Security refresh is built, scan-clean for HIGH/CRITICAL and smoke-tested, but not applied to running services.",
+    "No worker outage/load test was performed. Single VM and one DB are not host/database HA.",
+    "Backup restore/decryption tested in an isolated no-network DB; off-host retention not verified.",
+    "Ingress was backed up and hardened with HTTPS forwarding, HSTS and baseline CSP.",
+    "Superadmin MFA enrollment requires the account owner.",
+    "PostgreSQL row-level security is not enabled; this is a single-company deployment with application-enforced access control, not database-enforced multi-tenant isolation."
+  ],
+  "candidate_provider_tls": {
+    "passed": true,
+    "http": "404",
+    "scope": "candidate OS HTTPS trust/connectivity to active provider, no API key and no model invocation"
+  },
+  "staged_rollout_command": "python3 scripts/apply-security-refresh-20261207.py --apply",
+  "maintenance_impact": "Database and portal restart briefly; production refresh has not been executed."
+}

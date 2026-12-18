@@ -1,0 +1,29 @@
+meta {
+  name: Compatible embeddings
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{FROTH_BASE_URL}}/embeddings
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{FROTH_API_KEY}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "model": "{{FROTH_EMBEDDING_ALIAS}}",
+    "input": [
+      "First document",
+      "Second document"
+    ]
+  }
+}

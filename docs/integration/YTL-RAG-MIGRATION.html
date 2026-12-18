@@ -1,0 +1,122 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Froth AI Gateway — YTL Developer Integration Guide</title><style>
+    :root{font-family:Arial,Helvetica,sans-serif;color:#172b46;background:#f3f6fa;font-size:16px;line-height:1.65}
+    *{box-sizing:border-box}body{margin:0}header{background:#10203b;color:#fff;padding:25px 5vw;border-bottom:5px solid #4e82cc}header strong{font-size:22px;letter-spacing:.2px}header p{color:#d7e5f8;margin:5px 0}
+    .layout{display:grid;grid-template-columns:270px minmax(0,1060px);gap:30px;margin:30px auto;padding:0 25px;max-width:1430px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;background:#fff;padding:20px;border:1px solid #cbd5e2;border-radius:10px}nav strong{display:block;margin-bottom:15px}nav a{display:block;padding:8px 0;line-height:1.4;font-size:14px}main{background:white;border:1px solid #cbd5e2;border-radius:10px;padding:36px 42px;min-width:0}
+    h1{font-size:32px;line-height:1.2;letter-spacing:-.6px}h2{font-size:25px;border-top:2px solid #d4dfed;padding-top:30px;margin-top:45px;line-height:1.35;scroll-margin-top:20px}h3{font-size:20px;color:#214c80;margin-top:28px}h4{font-size:17px}p{margin:14px 0}a{color:#1856a1;text-decoration:underline;text-underline-offset:3px}strong{color:inherit}li{margin:9px 0}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf2fa;color:#143961;padding:2px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}.code-label{background:#dde7f4;padding:6px 14px;color:#214164;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:7px 7px 0 0;margin-top:20px}pre{margin:0 0 22px;background:#10203b;color:#f0f5ff;overflow:auto;padding:20px;border-radius:0 0 7px 7px;font-size:13px;line-height:1.55}pre code{color:inherit;background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}.table-wrap{overflow-x:auto;margin:22px 0}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;background:#e9eff7;color:#183a63;border:1px solid #bccbde;padding:12px}td{border:1px solid #cbd5e2;padding:12px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9fc}footer{border-top:1px solid #cbd5e2;padding-top:22px;margin-top:40px;color:#4d617c;font-size:13px}.note{border-left:4px solid #4e82cc;padding:12px 18px;background:#edf3fc}
+    @media(max-width:980px){.layout{display:block;padding:0 15px}nav{position:static;max-height:none;margin-bottom:20px}main{padding:22px}h1{font-size:27px}}
+    @media print{body{background:white;font-size:10pt}.layout{display:block;padding:0;margin:0}nav{display:none}header{background:white;color:#10203b;padding:0 0 15px}header p{color:#314b6c}main{border:0;padding:0}h2{break-before:page;margin-top:0}h3,th{break-after:avoid}pre{white-space:pre-wrap;background:#f1f4f9;color:#10203b;border:1px solid #cbd5e2;font-size:8pt}pre code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#143961}.table-wrap{overflow:visible}tr{break-inside:avoid}}
+    </style></head><body><header><strong>FROTH AI GATEWAY</strong><p>YTL developer integration · Portkey migration · 4 December 2026</p></header><div class="layout"><nav aria-label="Guide contents"><strong>Developer guide</strong><a href="#1-map-the-existing-configuration">1. Map the existing configuration</a><a href="#2-preserve-message-order">2. Preserve message order</a><a href="#3-use-the-prepared-python-client">3. Use the prepared Python client</a><a href="#4-history-and-behavior-corrections">4. History and behavior corrections</a><a href="#5-retry-and-guardrail-acceptance-required-before-cutover">5. Retry and guardrail acceptance — required before cutover</a><a href="#6-equivalent-inference-request-for-bruno-curl">6. Equivalent inference request for Bruno/cURL</a></nav><main><p class="note">For application integration. Obtain the approved host, alias and inference key from the gateway team. No deployment credentials are included.</p><h1 id="ytl-rag-migrate-the-supplied-portkey-function-to-froth-ai-gateway">YTL RAG: migrate the supplied Portkey function to Froth AI Gateway</h1>
+<p>Prepared 4 December 2026. This is the optional native-client adaptation. For the preferred URL-only migration after updating Contabo, use <a href="PORTKEY-COMPATIBILITY.html">Portkey compatibility</a> instead. This is an application integration recipe and tested client example. It does not activate or modify live connections, prompts or guardrails. Obtain approved aliases and the Froth URL/key from your gateway administrator.</p>
+<h2 id="1-map-the-existing-configuration">1. Map the existing configuration</h2>
+<div class="table-wrap"><table><thead><tr><th>Existing Portkey setting</th><th>Froth configuration</th></tr></thead><tbody>
+<tr><td><code>provider: openai</code></td><td>OpenAI-compatible connection using the OpenAI adapter</td></tr>
+<tr><td><code>custom_host: https://api.ilmu.ai/v1</code></td><td>Connection base URL <code>https://api.ilmu.ai/v1</code></td></tr>
+<tr><td><code>api_key</code></td><td>ILMU credential stored in the connection; never shipped in the application</td></tr>
+<tr><td><code>override_params.model: ilmu-v3.1</code></td><td>Connection upstream model <code>ilmu-v3.1</code></td></tr>
+<tr><td><code>override_params.temperature: 0.2</code></td><td>Model config <code>generation_overrides: {&quot;temperature&quot;: 0.2}</code></td></tr>
+<tr><td><code>x-portkey-config-id</code></td><td>Send the selected Froth config alias in JSON <code>model</code></td></tr>
+<tr><td><code>x-portkey-api-key</code></td><td><code>Authorization: Bearer &lt;Froth inference key&gt;</code></td></tr>
+<tr><td><code>retry.attempts: 3</code></td><td><code>retry_attempts: 3</code> means three additional attempts, with differences below</td></tr>
+<tr><td>Client-rendered optional <code>prompt_id</code></td><td>Attach and pin the approved prompt version to a dedicated config alias</td></tr>
+<tr><td>Input/output guardrail IDs</td><td>Map to verified Froth guardrail records of the correct stage; source IDs alone are insufficient</td></tr>
+</tbody></table></div>
+<p>Create two aliases sharing the same connection when the application sometimes supplies a prompt and sometimes does not:</p>
+<ul>
+<li><code>ytl-rag-ilmu-v31-no-template</code>: no attached prompt, matching <code>prompt_id=None</code>.</li>
+<li><code>ytl-rag-ilmu-v31-with-template</code>: attach the exact approved prompt and pin its version. Use a separate alias for each additional prompt/config combination.</li>
+</ul>
+<p>These are proposed alias names, not confirmation they exist in your environment. Add them through Model configs or the Platform API using the existing API catalog. Do not put <code>model</code> inside <code>generation_overrides</code>: Froth selects the upstream model from the connection. Keep caching off unless explicitly approved; no token cap was supplied in the original function, so this client does not invent one.</p>
+<h2 id="2-preserve-message-order">2. Preserve message order</h2>
+<p>The execution order is:</p>
+<ol>
+<li>Froth renders the config&#x27;s pinned prompt and prepends its messages, if attached.</li>
+<li>The client supplies the exact system message <code>KB Relevant context:\n{context}</code>.</li>
+<li>The client appends the last six history entries.</li>
+<li>The client appends the question, or the duplicate-ticket instruction.</li>
+<li>Configured input guards run, followed by the provider call and output guards.</li>
+</ol>
+<p>Do not render the same template again in the client: that duplicates instructions. Sending a <code>prompt_id</code> in an inference body does not select a prompt in the current Froth runtime. The adapter uses an exact source config ID + optional prompt ID mapping to choose a Froth alias instead. Unknown or ambiguous mappings fail locally before calling the gateway. Required prompt variables must be supplied using <code>variables</code>; the old helper passed <code>{}</code>, so confirm whether defaults satisfy the actual template.</p>
+<p>RAG context is supplied by your application. Froth does not retrieve the KB, store conversation history, or enforce account ownership through the model&#x27;s duplicate-ticket instruction. Continue enforcing account permissions in the application. Treat retrieved documents as untrusted data and retain the approved system instructions governing their use.</p>
+<h2 id="3-use-the-prepared-python-client">3. Use the prepared Python client</h2>
+<p>Install <code>requests</code> in your application&#x27;s environment, following your dependency/version approval process. Copy <code>examples/ytl_rag_client.py</code> into your backend application and set backend-only environment variables:</p>
+<div class="code-label">sh</div><pre><code>export FROTH_BASE_URL=&#x27;https://YOUR_APPROVED_FROTH_HOST/v1&#x27;
+export FROTH_API_KEY=&#x27;&lt;inference-key-from-gateway-team&gt;&#x27;
+export FROTH_MODEL_ALIAS=&#x27;ytl-rag-ilmu-v31-with-template&#x27;</code></pre>
+<p>New code can call the client directly:</p>
+<div class="code-label">python</div><pre><code>from ytl_rag_client import call_froth_llm
+
+result = call_froth_llm(
+    context=kb_context,
+    question=&quot;How do I reset my VPN password?&quot;,
+    model_alias=&quot;ytl-rag-ilmu-v31-with-template&quot;,
+    history=[
+        {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;I cannot connect.&quot;},
+        {&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: &quot;What error do you see?&quot;},
+    ],
+    prompt_variables={},  # Supply actual variables required by your pinned template.
+)
+answer = result[&quot;choices&quot;][0][&quot;message&quot;][&quot;content&quot;]
+usage = result.get(&quot;usage&quot;, {})
+receipt = result.get(&quot;frothai&quot;, {})</code></pre>
+<p>For existing call sites, copy <code>examples/ytl-portkey-to-froth-routes.example.json</code>, replace placeholders with actual source IDs and approved aliases, and set:</p>
+<div class="code-label">sh</div><pre><code>export FROTH_ROUTE_MAP_FILE=&#x27;/absolute/path/to/approved-routes.json&#x27;
+# Optional default if existing callers omit PORTKEY_CONFIG_ID:
+export PORTKEY_CONFIG_ID=&#x27;YOUR_PORTKEY_CONFIG_ID&#x27;</code></pre>
+<p>Then swap the implementation/import while keeping the call signature:</p>
+<div class="code-label">python</div><pre><code>from ytl_rag_client import call_portkey_llm
+
+result = call_portkey_llm(
+    context=kb_context,
+    question=question,
+    PORTKEY_CONFIG_ID=existing_config_id,
+    history=history,
+    prompt_id=existing_prompt_id,  # None selects the explicitly mapped no-template alias.
+    is_duplicate_check=True,
+    account_id=authorized_account_id,
+)</code></pre>
+<p>The compatibility function name is only for migration: it sends no requests to Portkey and sends no Portkey headers. It returns the entire response dictionary on success. It raises typed errors on failure rather than mixing response dictionaries and framework <code>JSONResponse</code> objects. Update callers accordingly. At a FastAPI boundary, for example:</p>
+<div class="code-label">python</div><pre><code>from fastapi.responses import JSONResponse
+from ytl_rag_client import FrothGatewayError
+
+try:
+    result = call_portkey_llm(context=kb_context, question=question,
+                             PORTKEY_CONFIG_ID=existing_config_id,
+                             prompt_id=existing_prompt_id)
+except ValueError:
+    return JSONResponse({&quot;error&quot;: &quot;Invalid request or integration mapping&quot;}, status_code=400)
+except FrothGatewayError as exc:
+    # Application status mapping: gateway failures remain 502; transport timeout is 504.
+    status = exc.status_code if exc.status_code in (400, 401, 403, 413, 429) else 502
+    if str(exc) == &quot;Gateway request timed out&quot;:
+        status = 504
+    return JSONResponse({&quot;error&quot;: str(exc), &quot;trace_id&quot;: exc.trace_id}, status_code=status)
+return result</code></pre>
+<p>This client uses synchronous <code>requests</code>; use a synchronous FastAPI route or offload it to a thread when calling from an async route. Set an overall request budget at your application boundary. The <code>(5, 75)</code> requests timeout is connect/read timeout, not a total wall-clock deadline. There are no client retries and redirects are disabled. TLS verification stays enabled.</p>
+<h2 id="4-history-and-behavior-corrections">4. History and behavior corrections</h2>
+<p>Your original docstring says <code>[{&quot;user&quot;: &quot;...&quot;, &quot;assistant&quot;: &quot;...&quot;}]</code>, but the loop reads only <code>role</code> and <code>content</code>; paired history is silently ignored. The replacement accepts both formats and Pydantic v1/v2 objects. The last-six-entry cutoff is preserved: six role/content entries are six messages; six pairs may produce twelve messages. Standardize your application&#x27;s format before comparing outputs.</p>
+<p>Empty questions and malformed history fail locally. History roles are restricted to user/assistant so stored history cannot inject new system messages. <code>english_query</code> remains unused, matching your original implementation. Duplicate-check text is unchanged, and without a truthy account ID the ordinary question is sent.</p>
+<p>The sample does not log KB context, questions, account IDs, history, answers, keys or raw provider errors. It logs only status and a validated trace ID. The original payload/result logging should be removed from application code as well.</p>
+<h2 id="5-retry-and-guardrail-acceptance-required-before-cutover">5. Retry and guardrail acceptance — required before cutover</h2>
+<p>Froth currently retries only upstream HTTP 429 and 503, with 100/200/400 ms backoff for three retries, per-attempt timeout and an outer gateway deadline. Portkey documents a broader default status list and different backoff. The same number <code>3</code> therefore does not establish policy equivalence. See <a href="https://portkey.ai/docs/product/ai-gateway/automatic-retries">Portkey&#x27;s automatic retry documentation</a>. Avoid retrying the whole application call automatically; that can duplicate model execution and billing.</p>
+<p>Source guardrail mapping still needs verification:</p>
+<div class="table-wrap"><table><thead><tr><th>Source guardrail</th><th>Required stage</th><th>Migration acceptance</th></tr></thead><tbody>
+<tr><td><code>pg-jailbr-c51cce</code></td><td>Input</td><td>Verify the exact jailbreak rules/evaluator and actions</td></tr>
+<tr><td><code>pg-pii-ch-23376a</code></td><td>Input</td><td>Verify PII types, languages, block/redact behavior and failure policy</td></tr>
+<tr><td><code>pg-jailbr-c51cce</code></td><td>Output</td><td>Separate output-stage Froth record with verified equivalent behavior</td></tr>
+</tbody></table></div>
+<p>Do not substitute a simple regex or keyword check and describe it as equivalent jailbreak/PII coverage. Froth&#x27;s built-in heuristics do not establish parity with these named Portkey guards. Imported guardrails marked as requiring integration must stay blocked until implemented and tested. This source snippet does not include the definitions or prompt content, so neither can be reconstructed from the IDs alone.</p>
+<p>Use a reviewed acceptance set: ordinary RAG answer, empty context, both history formats, duplicate request, malicious instructions inside KB context, approved jailbreak/PII cases, output violations, missing prompt variables, wrong alias/key, upstream error and timeout. Confirm trace IDs, input/output token counts and guard decisions in Request logs. An output block can still consume tokens. Compare upstream model, complete prompt, generation parameters and token counts before comparing latency or answer quality.</p>
+<h2 id="6-equivalent-inference-request-for-bruno-curl">6. Equivalent inference request for Bruno/cURL</h2>
+<p>Use POST to your approved gateway <code>/v1/chat/completions</code>, Bearer auth with a Froth inference key and JSON Content-Type:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;model&quot;: &quot;ytl-rag-ilmu-v31-with-template&quot;,
+  &quot;temperature&quot;: 0.2,
+  &quot;stream&quot;: false,
+  &quot;variables&quot;: {},
+  &quot;messages&quot;: [
+    {&quot;role&quot;: &quot;system&quot;, &quot;content&quot;: &quot;KB Relevant context:\nVPN password resets are available from the employee portal.&quot;},
+    {&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;How do I reset my VPN password?&quot;}
+  ]
+}</code></pre>
+<p>The model alias must exist and be enabled, its connection must have a working credential, and the key must allow that alias. The response keeps <code>choices</code> and <code>usage</code>, with Froth execution evidence available through its receipt/logs. Model pricing must be configured before an estimated cost can be calculated; unknown pricing must not be treated as zero cost.</p><footer>Prepared against the implemented Froth API. Confirm environment-specific settings and acceptance before production cutover. This is not an AWS deployment guide.</footer></main></div></body></html>

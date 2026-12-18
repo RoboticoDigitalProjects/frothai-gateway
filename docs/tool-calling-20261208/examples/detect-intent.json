@@ -1,0 +1,46 @@
+{
+  "model": "ilmu-v3.1",
+  "messages": [
+    {
+      "role": "user",
+      "content": "compare prepaid vs postpaid"
+    }
+  ],
+  "tools": [
+    {
+      "type": "function",
+      "function": {
+        "name": "detect_intent",
+        "description": "Classify the user query intent",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "intent": {
+              "type": "string",
+              "enum": [
+                "comparison",
+                "general"
+              ]
+            },
+            "entities": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "required": [
+            "intent",
+            "entities"
+          ]
+        }
+      }
+    }
+  ],
+  "tool_choice": {
+    "type": "function",
+    "function": {
+      "name": "detect_intent"
+    }
+  }
+}

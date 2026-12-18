@@ -1,0 +1,14 @@
+{
+  "services": {
+    "control-plane": {
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/opt/froth-deploy/frothai-gateway/backups/prompt-editor-20261217T100638186456Z/out",
+          "target": "/portal",
+          "read_only": true
+        }
+      ]
+    }
+  }
+}

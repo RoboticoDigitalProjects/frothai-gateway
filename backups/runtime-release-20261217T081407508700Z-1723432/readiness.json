@@ -1,0 +1,27 @@
+[
+  {
+    "ready": true,
+    "role": "control-plane",
+    "tool_calling": "openai-functions-v1"
+  },
+  {
+    "lease_expires": 1797496186,
+    "ready": true,
+    "revision": "ec62f6fb52d1700d0762589c4819b709af83c03baca2f6cb04b435fe7f97cca0",
+    "role": "data-plane",
+    "telemetry_dropped": 0,
+    "telemetry_pending": 0,
+    "telemetry_spool_errors": 0,
+    "tool_calling": "openai-functions-v1"
+  },
+  {
+    "lease_expires": 1797496188,
+    "ready": true,
+    "revision": "ec62f6fb52d1700d0762589c4819b709af83c03baca2f6cb04b435fe7f97cca0",
+    "role": "data-plane",
+    "telemetry_dropped": 0,
+    "telemetry_pending": 0,
+    "telemetry_spool_errors": 0,
+    "tool_calling": "openai-functions-v1"
+  }
+]

@@ -1,0 +1,14 @@
+{
+  "root": "/opt/froth-deploy/frothai-gateway",
+  "project": "frothai-prod",
+  "files": [
+    "/opt/froth-deploy/frothai-gateway/compose.yaml",
+    "/opt/froth-deploy/frothai-gateway/compose.license.yaml",
+    "/opt/froth-deploy/frothai-gateway/deploy/aws-production/compose.production.yaml"
+  ],
+  "previous_images": {
+    "control-plane": "sha256:65a34414f203ea0a9bdd81a181ffee21896069ff382ec70fe4134776dc7e53ef",
+    "runtime-a": "sha256:65a34414f203ea0a9bdd81a181ffee21896069ff382ec70fe4134776dc7e53ef",
+    "runtime-b": "sha256:65a34414f203ea0a9bdd81a181ffee21896069ff382ec70fe4134776dc7e53ef"
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "passed": false,
+  "superseded_by": "tool-calling-20261208",
+  "reason": "Rebuild security candidates from the current runtime and repeat scans/smoke tests before applying the deferred refresh."
+}

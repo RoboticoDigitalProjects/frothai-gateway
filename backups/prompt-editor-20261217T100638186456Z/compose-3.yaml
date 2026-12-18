@@ -1,0 +1,13 @@
+{
+  "services": {
+    "control-plane": {
+      "image": "frothai-production-gateway:runtime-20261217T081407508700Z-1723432"
+    },
+    "runtime-a": {
+      "image": "frothai-production-gateway:runtime-20261217T081407508700Z-1723432"
+    },
+    "runtime-b": {
+      "image": "frothai-production-gateway:runtime-20261217T081407508700Z-1723432"
+    }
+  }
+}

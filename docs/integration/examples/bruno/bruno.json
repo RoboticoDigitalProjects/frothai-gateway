@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "Froth AI Gateway \u2014 YTL integration",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

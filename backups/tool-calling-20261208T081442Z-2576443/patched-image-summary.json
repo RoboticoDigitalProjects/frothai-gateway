@@ -1,0 +1,19 @@
+{
+  "utc": "2026-12-07T08:25:13.334496+00:00",
+  "checks": [
+    {
+      "image": "frothai-production-gateway:security-20261207",
+      "binary_or_database_version_unchanged": true,
+      "findings": [],
+      "passed": true
+    },
+    {
+      "image": "frothai-production-postgres:security-20261207",
+      "binary_or_database_version_unchanged": true,
+      "findings": [],
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "deployed": false
+}

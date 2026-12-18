@@ -1,0 +1,333 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Froth AI Gateway — YTL Developer Integration Guide</title><style>
+    :root{font-family:Arial,Helvetica,sans-serif;color:#172b46;background:#f3f6fa;font-size:16px;line-height:1.65}
+    *{box-sizing:border-box}body{margin:0}header{background:#10203b;color:#fff;padding:25px 5vw;border-bottom:5px solid #4e82cc}header strong{font-size:22px;letter-spacing:.2px}header p{color:#d7e5f8;margin:5px 0}
+    .layout{display:grid;grid-template-columns:270px minmax(0,1060px);gap:30px;margin:30px auto;padding:0 25px;max-width:1430px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;background:#fff;padding:20px;border:1px solid #cbd5e2;border-radius:10px}nav strong{display:block;margin-bottom:15px}nav a{display:block;padding:8px 0;line-height:1.4;font-size:14px}main{background:white;border:1px solid #cbd5e2;border-radius:10px;padding:36px 42px;min-width:0}
+    h1{font-size:32px;line-height:1.2;letter-spacing:-.6px}h2{font-size:25px;border-top:2px solid #d4dfed;padding-top:30px;margin-top:45px;line-height:1.35;scroll-margin-top:20px}h3{font-size:20px;color:#214c80;margin-top:28px}h4{font-size:17px}p{margin:14px 0}a{color:#1856a1;text-decoration:underline;text-underline-offset:3px}strong{color:inherit}li{margin:9px 0}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf2fa;color:#143961;padding:2px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}.code-label{background:#dde7f4;padding:6px 14px;color:#214164;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:7px 7px 0 0;margin-top:20px}pre{margin:0 0 22px;background:#10203b;color:#f0f5ff;overflow:auto;padding:20px;border-radius:0 0 7px 7px;font-size:13px;line-height:1.55}pre code{color:inherit;background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}.table-wrap{overflow-x:auto;margin:22px 0}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;background:#e9eff7;color:#183a63;border:1px solid #bccbde;padding:12px}td{border:1px solid #cbd5e2;padding:12px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9fc}footer{border-top:1px solid #cbd5e2;padding-top:22px;margin-top:40px;color:#4d617c;font-size:13px}.note{border-left:4px solid #4e82cc;padding:12px 18px;background:#edf3fc}
+    @media(max-width:980px){.layout{display:block;padding:0 15px}nav{position:static;max-height:none;margin-bottom:20px}main{padding:22px}h1{font-size:27px}}
+    @media print{body{background:white;font-size:10pt}.layout{display:block;padding:0;margin:0}nav{display:none}header{background:white;color:#10203b;padding:0 0 15px}header p{color:#314b6c}main{border:0;padding:0}h2{break-before:page;margin-top:0}h3,th{break-after:avoid}pre{white-space:pre-wrap;background:#f1f4f9;color:#10203b;border:1px solid #cbd5e2;font-size:8pt}pre code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#143961}.table-wrap{overflow:visible}tr{break-inside:avoid}}
+    </style></head><body><header><strong>FROTH AI GATEWAY</strong><p>YTL developer integration · Portkey migration · 4 December 2026</p></header><div class="layout"><nav aria-label="Guide contents"><strong>Developer guide</strong><a href="#1-what-developers-need-from-the-gateway-administrator">1. What developers need from the gateway administrator</a><a href="#2-product-concepts-portkey-to-froth">2. Product concepts: Portkey to Froth</a><a href="#3-first-request-in-five-minutes">3. First request in five minutes</a><a href="#4-python-node-js-http-and-bruno">4. Python, Node.js, HTTP and Bruno</a><a href="#5-migrate-an-existing-portkey-application">5. Migrate an existing Portkey application</a><a href="#6-prompts-configurations-and-guardrails">6. Prompts, configurations and guardrails</a><a href="#7-embeddings-streaming-limits-and-reliability">7. Embeddings, streaming, limits and reliability</a><a href="#8-usage-costs-and-request-tracing">8. Usage, costs and request tracing</a><a href="#9-errors-and-troubleshooting">9. Errors and troubleshooting</a><a href="#10-optional-platform-api-automation">10. Optional Platform API automation</a><a href="#11-migration-acceptance-and-rollout">11. Migration acceptance and rollout</a><a href="#12-files-in-the-developer-pack">12. Files in the developer pack</a></nav><main><p class="note">For application integration. Obtain the approved host, alias and inference key from the gateway team. No deployment credentials are included.</p><h1 id="froth-ai-gateway-ytl-developer-integration-guide">Froth AI Gateway — YTL developer integration guide</h1>
+<p><strong>Audience:</strong> YTL application developers moving existing Portkey integrations to Froth AI Gateway. <strong>Edition:</strong> 4 December 2026 · Current implemented API. <strong>Scope:</strong> Product use, inference integration, prompt/config migration, troubleshooting and acceptance. This is not an AWS installation or gateway-maintainer manual.</p>
+<p>For the new URL-only compatibility update, start with <a href="PORTKEY-COMPATIBILITY.html">Portkey application compatibility</a> and the <a href="API-CATALOG.html">complete Platform API catalog</a>. These additions require deployment of the compatibility update; earlier alias-based client examples remain available.</p>
+<p>Start with sections 1–4 for a first request. Use sections 5–9 to migrate application behavior. The <code>examples/</code> directory contains Python, JavaScript, cURL and Bruno requests. <code>inference-openapi.json</code> describes chat, embeddings, model discovery and the compatibility prompt-render endpoint; <code>platform-openapi.json</code> is the separate management contract. <code>GUIDE.html</code> is an offline reading/printing version of this document.</p>
+<p>For the supplied YTL RAG function, start with the <a href="YTL-RAG-MIGRATION.html">YTL RAG migration recipe</a>, its <a href="YTL-RAG-MIGRATION.md">source document</a>, and <code>examples/ytl_rag_client.py</code>. It covers context, history, optional prompt selection and duplicate-ticket handling.</p>
+<h2 id="1-what-developers-need-from-the-gateway-administrator">1. What developers need from the gateway administrator</h2>
+<div class="table-wrap"><table><thead><tr><th>Item</th><th>Example / explanation</th></tr></thead><tbody>
+<tr><td>Portal URL</td><td><code>https://YOUR_FROTH_HOST</code> — browser UI, without <code>/v1</code></td></tr>
+<tr><td>Inference base URL</td><td><code>https://YOUR_FROTH_HOST/v1</code> — use exactly one <code>/v1</code></td></tr>
+<tr><td>Froth AI inference key</td><td>Application credential issued in <strong>API keys</strong>; not a Portkey key or upstream provider key</td></tr>
+<tr><td>Published model/config alias</td><td>An enabled alias approved for your application, returned by <code>/v1/models</code></td></tr>
+<tr><td>Prompt contract</td><td>Pinned version, required variables, defaults and whether the template already includes user messages</td></tr>
+<tr><td>Policy contract</td><td>Attached input/output rules, rate limit, cache behavior, timeout, retries and fallback</td></tr>
+<tr><td>Access / environment</td><td>Which connection your key can invoke, approved test versus production endpoint, support contact</td></tr>
+</tbody></table></div>
+<p>The host is a placeholder throughout this guide. Do not assume an example domain is the active YTL production endpoint. Ask the administrator to confirm the public URL and alias. Do not use private worker ports directly in normal application configuration.</p>
+<p>Keep inference keys in your backend&#x27;s secret store. Do not put them in a browser SPA, mobile application binary, frontend environment exposed to users, source repository or shared Bruno export. Your backend should call Froth on behalf of its users. The standard integration does not require application developers to know provider credentials, worker IDs or deployment details.</p>
+<h3 id="three-distinct-credentials">Three distinct credentials</h3>
+<div class="table-wrap"><table><thead><tr><th>Credential</th><th>Used for</th><th>Do not confuse with</th></tr></thead><tbody>
+<tr><td>Froth AI inference key</td><td>Application calls to <code>/v1/*</code></td><td>Provider/OpenAI/ILMU keys or Portkey keys</td></tr>
+<tr><td>Portal account / MFA</td><td>Human sign-in, Playground and permitted UI configuration</td><td>Your backend&#x27;s long-lived application identity</td></tr>
+<tr><td>Platform automation token</td><td>Authorized calls to <code>/api/*</code> for resource management/reporting</td><td>An inference key; it cannot invoke <code>/v1</code></td></tr>
+</tbody></table></div>
+<p>An administrator stores the upstream model credential in a Froth connection. Your application supplies only its Froth inference key. A key can be restricted to a primary connection. The configured fallback/weighted targets of an allowed config remain part of that config&#x27;s delegated execution; ask the administrator which upstreams the alias may use.</p>
+<h2 id="2-product-concepts-portkey-to-froth">2. Product concepts: Portkey to Froth</h2>
+<div class="code-label">text</div><pre><code>Application → published model alias → pinned prompt + input guardrails
+            → configured model connection / fallback → output guardrails
+            → answer + usage + execution receipt</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Concept in an existing Portkey integration</th><th>Froth equivalent / migration action</th></tr></thead><tbody>
+<tr><td>Portkey inference endpoint</td><td>Confirmed Froth base URL ending in <code>/v1</code></td></tr>
+<tr><td>Portkey API key</td><td>A newly issued Froth inference key, sent as Bearer authorization</td></tr>
+<tr><td>Virtual key / provider selection</td><td>Administrator-managed model connection; application normally selects its published alias</td></tr>
+<tr><td>Config ID / <code>x-portkey-config</code></td><td>Native: config ID/alias in JSON <code>model</code>. Compatibility update: retain the imported source ID in a supported config header</td></tr>
+<tr><td>Prompt template / prompt version</td><td>Froth prompt attached to the alias/config, with an explicit pinned version</td></tr>
+<tr><td>Prompt-completion API call</td><td>Chat-completion request using the alias plus a <code>variables</code> object and non-empty <code>messages</code></td></tr>
+<tr><td>Guardrails</td><td>Ordered rules attached to the config; review actual implemented checks and block/redact behavior</td></tr>
+<tr><td>Logs / trace</td><td><strong>Request logs</strong>, plus the returned <code>frothai.trace_id</code> / <code>X-Froth-Trace-ID</code></td></tr>
+<tr><td>Usage / costs</td><td><strong>Usage &amp; spend</strong>, provider-reported usage and configured price estimates</td></tr>
+<tr><td>Workspace / permissions</td><td>Single-company portal with explicit connection grants; no application workspace-routing header required</td></tr>
+</tbody></table></div>
+<p><strong>The new compatibility update targets the supplied YTL text RAG flow.</strong> Existing key/config headers and prompt rendering are supported after update and registration. Other Portkey-specific SDK calls, metadata, feedback, logging or retry assumptions still require review. Froth exposes a supported subset of OpenAI-style chat and embeddings plus its own management API. Importing a Portkey inventory does not prove identical production behavior.</p>
+<h3 id="where-to-work-in-the-portal">Where to work in the portal</h3>
+<div class="table-wrap"><table><thead><tr><th>Screen</th><th>Developer use</th></tr></thead><tbody>
+<tr><td>Models / Connections</td><td>Review the permitted configured models and upstream connection; write access depends on grants</td></tr>
+<tr><td>Model configs</td><td>Find the public alias, prompt pin, rules and execution controls</td></tr>
+<tr><td>Pipelines</td><td>Inspect the execution sequence of that same config, not another route to configure</td></tr>
+<tr><td>Prompts</td><td>Inspect/edit permitted templates and published history</td></tr>
+<tr><td>Guardrails</td><td>Inspect/edit permitted deterministic rules; they only execute when attached/enabled</td></tr>
+<tr><td>Playground</td><td>Test an enabled config and variables using your portal session</td></tr>
+<tr><td>API keys</td><td>Issue/revoke an allowed application key and inspect its recent usage; save the raw key when shown once</td></tr>
+<tr><td>Request logs</td><td>Search requests, inspect policy decisions, usage, errors and stage timing</td></tr>
+<tr><td>Usage &amp; spend</td><td>Review filtered aggregate request/token/cost information</td></tr>
+<tr><td>Audit trail</td><td>Review permitted management history; not a retained prompt/response transcript</td></tr>
+<tr><td>Account security</td><td>Enroll an authenticator and save recovery codes for UI login</td></tr>
+<tr><td>Admin API</td><td>Authorized management API explorer; administrator access is required to the explorer UI</td></tr>
+</tbody></table></div>
+<p>Unassigned connections/resources are hidden. Read-only access does not permit Playground execution or inference-key creation. Ask an administrator for the minimum connection access needed. MFA protects UI login; you do not send a TOTP code with every application inference request.</p>
+<h2 id="3-first-request-in-five-minutes">3. First request in five minutes</h2>
+<p>Set non-secret configuration on your development backend:</p>
+<div class="code-label">bash</div><pre><code>export FROTH_BASE_URL=&#x27;https://YOUR_FROTH_HOST/v1&#x27;
+export FROTH_MODEL_ALIAS=&#x27;YOUR_PUBLISHED_ALIAS&#x27;</code></pre>
+<p>Populate <code>FROTH_API_KEY</code> through your approved secret mechanism. The examples expect it in the process environment; never commit a populated environment file. Host, alias and key must belong to the same approved environment.</p>
+<h3 id="discover-permitted-aliases">Discover permitted aliases</h3>
+<div class="code-label">bash</div><pre><code>curl --fail-with-body --silent --show-error \
+  &quot;$FROTH_BASE_URL/models&quot; \
+  -H &quot;Authorization: Bearer $FROTH_API_KEY&quot;</code></pre>
+<p>Representative shape:</p>
+<div class="code-label">json</div><pre><code>{&quot;object&quot;:&quot;list&quot;,&quot;data&quot;:[{&quot;id&quot;:&quot;YOUR_PUBLISHED_ALIAS&quot;,&quot;object&quot;:&quot;model&quot;,&quot;owned_by&quot;:&quot;FrothAI Gateway&quot;}]}</code></pre>
+<p>Discovery lists enabled aliases your key can use. It is not the upstream provider&#x27;s full catalog or a capability guarantee. An empty list can mean no enabled/scoped aliases are available. A provider model name such as <code>ilmu-v3.1</code> or <code>qwen3-vl-8b</code> is not automatically the public alias.</p>
+<h3 id="call-chat-completions">Call chat completions</h3>
+<div class="code-label">bash</div><pre><code>curl --silent --show-error --max-time 75 \
+  &quot;$FROTH_BASE_URL/chat/completions&quot; \
+  -H &quot;Authorization: Bearer $FROTH_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &quot;{\&quot;model\&quot;:\&quot;$FROTH_MODEL_ALIAS\&quot;,\&quot;messages\&quot;:[{\&quot;role\&quot;:\&quot;user\&quot;,\&quot;content\&quot;:\&quot;Explain a VPN in two short sentences.\&quot;}],\&quot;max_tokens\&quot;:150,\&quot;temperature\&quot;:0.3,\&quot;stream\&quot;:false}&quot;</code></pre>
+<p>For reusable scripts use <code>examples/chat.py</code> or <code>examples/chat.sh</code> rather than interpolating arbitrary user text into shell JSON. The samples use text-only requests. Keep the first verification input synthetic and non-sensitive.</p>
+<p>Read the answer from <code>choices[0].message.content</code>. A representative non-streaming response can include:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;choices&quot;: [{&quot;index&quot;:0,&quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:&quot;Example answer.&quot;},&quot;finish_reason&quot;:&quot;stop&quot;}],
+  &quot;usage&quot;: {&quot;prompt_tokens&quot;:25,&quot;completion_tokens&quot;:30},
+  &quot;frothai&quot;: {
+    &quot;request_id&quot;:&quot;EXAMPLE_REQUEST_ID&quot;,
+    &quot;trace_id&quot;:&quot;EXAMPLE_TRACE_ID&quot;,
+    &quot;pipeline&quot;:&quot;YOUR_PUBLISHED_ALIAS&quot;,
+    &quot;revision&quot;:1,
+    &quot;cache&quot;:&quot;miss&quot;,
+    &quot;stream_mode&quot;:&quot;validated-buffered&quot;,
+    &quot;estimated_cost_usd&quot;:null,
+    &quot;cost_status&quot;:&quot;not_configured&quot;,
+    &quot;cost_partial&quot;:false
+  }
+}</code></pre>
+<p>Values are illustrative, not an actual execution or a promise that every upstream returns identical fields. In particular a normalized <code>total_tokens</code> field is not guaranteed: calculate input plus output when both are reported. Usage may be unavailable; do not treat absent usage as zero.</p>
+<h2 id="4-python-node-js-http-and-bruno">4. Python, Node.js, HTTP and Bruno</h2>
+<h3 id="python-openai-compatible-client">Python OpenAI-compatible client</h3>
+<p>Install the OpenAI Python library in your application&#x27;s virtual environment and lock a version you have tested. Use <strong>Chat Completions</strong>, not the SDK&#x27;s Responses API:</p>
+<div class="code-label">python</div><pre><code>import os
+from openai import OpenAI
+
+client = OpenAI(
+    api_key=os.environ[&quot;FROTH_API_KEY&quot;],
+    base_url=os.environ[&quot;FROTH_BASE_URL&quot;],
+    timeout=75.0,
+    max_retries=0,
+)
+
+answer = client.chat.completions.create(
+    model=os.environ[&quot;FROTH_MODEL_ALIAS&quot;],
+    messages=[{&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: &quot;Explain a VPN in two sentences.&quot;}],
+    max_tokens=150,
+    temperature=0.3,
+    stream=False,
+    extra_body={&quot;variables&quot;: {&quot;audience&quot;: &quot;new office staff&quot;}},
+)
+print(answer.choices[0].message.content)
+receipt = (answer.model_extra or {}).get(&quot;frothai&quot;, {})
+print(&quot;Trace:&quot;, receipt.get(&quot;trace_id&quot;))</code></pre>
+<p>Omit or adapt the <code>variables</code> example unless the approved prompt expects <code>audience</code>. Standard SDK types may not expose every custom gateway property directly; raw HTTP JSON always contains the returned receipt. The SDK supports <code>extra_body</code> and <code>model_extra</code>, but its complete OpenAI feature set is not a Froth compatibility guarantee. We disable SDK retries to avoid layering automatic retries over gateway attempts. <a href="https://github.com/openai/openai-python">Python SDK reference</a></p>
+<h3 id="node-js-openai-compatible-client">Node.js OpenAI-compatible client</h3>
+<p>Use this from a server-side Node.js application with an approved/locked <code>openai</code> dependency:</p>
+<div class="code-label">javascript</div><pre><code>import OpenAI from &quot;openai&quot;;
+
+const client = new OpenAI({
+  apiKey: process.env.FROTH_API_KEY,
+  baseURL: process.env.FROTH_BASE_URL,
+  timeout: 75000,
+  maxRetries: 0,
+});
+
+const { data, response } = await client.chat.completions.create({
+  model: process.env.FROTH_MODEL_ALIAS,
+  messages: [{ role: &quot;user&quot;, content: &quot;Explain a VPN in two sentences.&quot; }],
+  max_tokens: 150,
+  temperature: 0.3,
+  stream: false,
+}).withResponse();
+
+console.log(data.choices[0].message.content);
+console.log(&quot;Trace:&quot;, response.headers.get(&quot;X-Froth-Trace-ID&quot;));</code></pre>
+<p>For custom <code>variables</code> and complete receipt handling, the dependency-free <code>examples/chat.mjs</code> uses server-side <code>fetch</code> with the exact JSON body. The standard SDK&#x27;s <code>_request_id</code> uses OpenAI&#x27;s header conventions; use Froth&#x27;s returned trace/body/header for Froth support. Do not enable browser SDK mode to ship a gateway secret to frontend users. <a href="https://github.com/openai/openai-node">Node SDK reference</a></p>
+<h3 id="bruno-postman">Bruno / Postman</h3>
+<p>Create a private environment with <code>FROTH_BASE_URL</code>, <code>FROTH_MODEL_ALIAS</code>, <code>FROTH_EMBEDDING_ALIAS</code> and the secret <code>FROTH_API_KEY</code>. Use a base URL ending in <code>/v1</code>.</p>
+<ol>
+<li>GET <code>{{FROTH_BASE_URL}}/models</code>, Bearer <code>{{FROTH_API_KEY}}</code>.</li>
+<li>POST <code>{{FROTH_BASE_URL}}/chat/completions</code>, same Bearer auth and <code>Content-Type: application/json</code>.</li>
+<li>Body:</li>
+</ol>
+<div class="code-label">json</div><pre><code>{
+  &quot;model&quot;:&quot;{{FROTH_MODEL_ALIAS}}&quot;,
+  &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Explain what a VPN is in two sentences.&quot;}],
+  &quot;max_tokens&quot;:150,
+  &quot;temperature&quot;:0.3,
+  &quot;stream&quot;:false
+}</code></pre>
+<p>Open the <code>examples/bruno/</code> collection for prepared requests. Add the real key privately in Bruno; the supplied environment intentionally contains no key. Postman can import <code>inference-openapi.json</code>, then configure base URL and auth. The management contract is a <strong>different</strong> file and credential category.</p>
+<h2 id="5-migrate-an-existing-portkey-application">5. Migrate an existing Portkey application</h2>
+<h3 id="before-changing-code">Before changing code</h3>
+<p>Record the current application contract: Portkey config/prompt/version, provider model, prompt-variable names, system/user-message assembly, input/output policies, fallback/retry behavior, streaming expectations, token/timeout limits, logging metadata and every non-chat feature. Have the gateway administrator approve a mapping to an enabled Froth alias. Use <code>MIGRATION-MAPPING.csv</code> to track sign-off; it deliberately contains no real credentials.</p>
+<p>With the compatibility update, <code>x-portkey-api-key</code> authenticates registered inference keys and <code>x-portkey-config-id</code> / ID-valued <code>x-portkey-config</code> selects an imported config. The examples below describe the optional native-client migration; retaining supported headers avoids those client changes. Virtual-key, metadata and arbitrary provider override behavior are not implemented. <a href="https://portkey.ai/docs/api-reference/inference-api/headers">Portkey header reference</a></p>
+<h3 id="typical-code-change">Typical code change</h3>
+<p>For a backend already using an OpenAI-compatible Chat Completions client:</p>
+<div class="table-wrap"><table><thead><tr><th>Change</th><th>Froth value</th></tr></thead><tbody>
+<tr><td>Base URL</td><td>Confirmed Froth inference base ending in <code>/v1</code></td></tr>
+<tr><td>Authentication</td><td>Froth inference key as <code>Authorization: Bearer ...</code></td></tr>
+<tr><td><code>model</code></td><td>Approved published config alias</td></tr>
+<tr><td>Prompt invocation</td><td>Alias with attached pinned prompt; top-level <code>variables</code> extension if required</td></tr>
+<tr><td>Portkey-specific headers</td><td>Native client: replace with Bearer + config selector. Compatibility client: retain supported key/config headers; see compatibility manual</td></tr>
+<tr><td>SDK default retries</td><td>Set to zero initially and agree retry ownership with the gateway team</td></tr>
+<tr><td>Streaming</td><td>Start with <code>stream:false</code>; test buffered SSE explicitly if needed</td></tr>
+<tr><td>Correlation</td><td>Read <code>frothai.trace_id</code> / <code>X-Froth-Trace-ID</code>; adapt any Portkey-log lookup code</td></tr>
+</tbody></table></div>
+<p>A Portkey-specific SDK is not the preferred Froth client; use plain HTTP or the supported OpenAI-compatible chat interface. Native Anthropic/Gemini SDK calls are not direct substitutes for these endpoints: the application-facing Froth contract is not <code>/v1/messages</code> or a native Gemini generation API. The gateway adapter can call those providers behind a published text-chat alias.</p>
+<p>Do not change the alias to the raw provider model just to fix a 404. Verify the enabled alias, environment, connection access and configuration propagation with the gateway administrator.</p>
+<h3 id="imported-resources-require-acceptance">Imported resources require acceptance</h3>
+<p>Imported connections/configs may remain disabled or blocked until credentials and unsupported behaviors are reviewed. Source model catalogs are metadata, not automatically runnable connections. Missing source versions or provider secrets are not recreated by the importer. Do not route production applications just because similarly named entries appear in the portal.</p>
+<p>The learning config <code>qwen-learning</code> documents a historical example over upstream <code>qwen3-vl-8b</code>; it is a demonstration, not a guarantee that your environment exposes that alias. Likewise an ILMU connection name is not proof of an approved application alias. Obtain the actual mapping and prompt contract per application.</p>
+<h2 id="6-prompts-configurations-and-guardrails">6. Prompts, configurations and guardrails</h2>
+<h3 id="responsibility-split">Responsibility split</h3>
+<p>Application developers provide the published alias, user conversation, approved variables and optional request generation settings. The permitted config owner controls model connection, prompt/version pin, guard attachment, defaults/overrides, retries, timeout, quota and cache. A runtime request does not automatically create or publish a config.</p>
+<p><strong>Configs and Pipelines are two views of the same executable configuration.</strong> Do not create a separate API route or pipeline object just to call an alias. A change to a config increments its revision and becomes visible to connected workers after normal synchronization; allow a short propagation interval before acceptance tests.</p>
+<h3 id="prompt-variable-example">Prompt-variable example</h3>
+<p>Suppose an approved attached system template is:</p>
+<div class="code-label">text</div><pre><code>You are a helpful assistant for {{team}}. Explain concepts for {{audience}}.
+Keep the answer within {{sentence_count}} sentences.</code></pre>
+<p>The call supplies:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;model&quot;:&quot;YOUR_PUBLISHED_ALIAS&quot;,
+  &quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Explain a VPN.&quot;}],
+  &quot;variables&quot;:{&quot;team&quot;:&quot;YTL Support&quot;,&quot;audience&quot;:&quot;new office staff&quot;,&quot;sentence_count&quot;:2},
+  &quot;stream&quot;:false
+}</code></pre>
+<p>Defaults stored with the prompt are combined with request variables. Request variables replace matching defaults; unresolved <code>{{variable}}</code> placeholders cause a 400 before inference. This is placeholder substitution, not a full Jinja/Handlebars execution engine.</p>
+<p>The rendered template messages are <strong>prepended</strong> to the caller&#x27;s messages. Chat still requires a non-empty text <code>messages</code> array. If your imported Portkey template already contains the user&#x27;s question, do not blindly duplicate it in the application. Review the prompt/message assembly with the config owner and approve the complete request shape. A common simple contract keeps the user question in caller messages and system/context instructions in the attached template.</p>
+<p>Saving a prompt creates a new version. Existing configs retain their pinned version until explicitly updated. The application normally continues using the same alias while the config owner publishes an approved version change. Passing a Portkey prompt ID/version header does not select a Froth prompt.</p>
+<h3 id="generation-settings">Generation settings</h3>
+<p>Effective precedence is <strong>config defaults → request fields → enforced config overrides</strong>. A requested <code>max_tokens</code> or <code>temperature</code> can be overridden by the config. Ask the config owner when output length differs from your request; do not assume the backend ignored the parameter. Gateway-supported config keys do not guarantee identical behavior across providers.</p>
+<h3 id="guardrail-outcomes">Guardrail outcomes</h3>
+<p>Rules must be attached and enabled for the selected config. They run in configured order within input/output stages:</p>
+<ul>
+<li><strong>Block:</strong> stop with 403. An input block occurs before a provider call; an output block occurs after a provider may already have generated billable tokens.</li>
+<li><strong>Redact:</strong> replace matching content and continue; the upstream can receive redacted input and your application can receive redacted output.</li>
+<li><strong>Observe:</strong> record a match/decision without blocking or changing text.</li>
+</ul>
+<p>Current checks are literal phrase, baseline injection phrases, email pattern, <code>SECRET_</code> marker, maximum length, RE2 regex and valid JSON output. JSON checks validate syntax, not a JSON Schema. These are deterministic baseline checks, not comprehensive semantic moderation, PII detection or a safety guarantee. Unsupported imported safety integrations require real review/integration; do not silently downgrade them.</p>
+<p>Use the Playground with synthetic messages to test normal, redaction and blocking cases. The demonstration marker <code>FROTH_BLOCK_TEST</code> blocks only if an attached rule is actually configured for it; it is not a universal gateway command. Prompt/response bodies are not retained in request traces, so the application should preserve approved test inputs/results privately for acceptance evidence.</p>
+<h2 id="7-embeddings-streaming-limits-and-reliability">7. Embeddings, streaming, limits and reliability</h2>
+<h3 id="embeddings">Embeddings</h3>
+<div class="code-label">bash</div><pre><code>curl --silent --show-error &quot;$FROTH_BASE_URL/embeddings&quot; \
+  -H &quot;Authorization: Bearer $FROTH_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;model&quot;:&quot;YOUR_EMBEDDING_ALIAS&quot;,&quot;input&quot;:[&quot;First document&quot;,&quot;Second document&quot;]}&#x27;</code></pre>
+<p>Use an administrator-approved embedding alias connected to an OpenAI-compatible embedding endpoint. Native Anthropic/native Ollama embedding paths are not implemented by those adapters; an Ollama compatible <code>/v1</code> connection may be used when supported. Supported input is text or a non-empty array of text; token-ID arrays and embedding streaming are unsupported. Verify vector dimension, normalization, distance metric and batching limits against your index/application before migrating RAG. Do not mix vectors from different embedding models in an existing index without a planned re-embedding/migration.</p>
+<h3 id="streaming">Streaming</h3>
+<p><code>stream:true</code> can return SSE, but <strong>the current gateway buffers the upstream answer and validates output before sending chunks</strong>. It is not real-time provider token streaming and does not provide true first-token latency. SDK consumers must tolerate the gateway&#x27;s final usage/receipt chunk and <code>[DONE]</code> terminator. If the application depends on live interactive token delivery or Portkey-specific streaming events, that is a migration blocker until explicitly addressed.</p>
+<h3 id="limits-and-retries">Limits and retries</h3>
+<div class="table-wrap"><table><thead><tr><th>Behavior</th><th>Current contract</th></tr></thead><tbody>
+<tr><td>Chat content</td><td>Text system/user/assistant messages; no tool/function calls or image/audio content arrays</td></tr>
+<tr><td>Incoming chat messages</td><td>Up to 100 messages before attached prompt rendering</td></tr>
+<tr><td>Incoming JSON</td><td>Normally capped at 256 KiB</td></tr>
+<tr><td>Provider response</td><td>Capped at 2 MiB</td></tr>
+<tr><td>Outer gateway request deadline</td><td>65 seconds; upstream attempt/client timeouts can be shorter</td></tr>
+<tr><td>Config attempt timeout</td><td>100–60,000 ms</td></tr>
+<tr><td>Config retries</td><td>0–3 additional attempts per provider, only explicit 429/503 responses</td></tr>
+<tr><td>Backoff</td><td>100 / 200 / 400 ms; no current <code>Retry-After</code> interpretation</td></tr>
+<tr><td>Fallback</td><td>Configured fallback on eligible explicit rejection; not blind replay after an ambiguous network timeout</td></tr>
+<tr><td>Quota</td><td>Requests/minute per key/config/<strong>worker</strong>, not one globally atomic quota across all workers</td></tr>
+<tr><td>Cache</td><td>Exact match, worker-local; not semantic caching or a global shared response cache</td></tr>
+<tr><td>Idempotency</td><td>No complete end-to-end idempotency-key service</td></tr>
+</tbody></table></div>
+<p>The SDK may retry automatically unless disabled. Start with <code>max_retries=0</code> / <code>maxRetries:0</code>, then agree any application retry policy with the gateway team. Do not retry policy/scope failures, invalid prompts or all 502/timeouts indiscriminately. A timeout does not prove the provider did no work; repeated calls may duplicate charges or answers.</p>
+<p>A 75-second client timeout in examples is a starting integration setting slightly above the current gateway deadline, not a server-side extension or an application SLA. Check all application/proxy deadlines with the owning team. Rate/cache state differs by worker, so repeating an identical request may hit another worker and miss its cache. Do not use the cache as your authoritative business-state store.</p>
+<h2 id="8-usage-costs-and-request-tracing">8. Usage, costs and request tracing</h2>
+<p>For each successful call, capture only approved operational fields such as application request ID, alias, HTTP status, elapsed time, <code>frothai.request_id</code>, <code>frothai.trace_id</code>, cache outcome and reported input/output tokens. Do not log keys, auth headers or sensitive prompt/reply content just to debug the gateway.</p>
+<div class="code-label">text</div><pre><code>Application request ID: your own backend correlation ID
+Gateway trace ID: response frothai.trace_id or X-Froth-Trace-ID
+Gateway request ID: response frothai.request_id</code></pre>
+<p>On error paths, also check legacy <code>X-Plac-Trace-ID</code> if the Froth header/body field is absent.</p>
+<p>Froth generates its own trace identifiers. There is no documented mapping of Portkey <code>x-portkey-trace-id</code>, <code>x-portkey-metadata</code>, <code>_user</code>, feedback or arbitrary application tags into retained Froth telemetry. Keep your application-to-Froth correlation mapping in approved application logs. Do not assume a supplied external header becomes searchable metadata.</p>
+<h3 id="find-a-request">Find a request</h3>
+<ol>
+<li>Open <strong>Request logs</strong> and select the correct time range.</li>
+<li>Filter/search by trace ID, alias/model, outcome, connection or key/worker as appropriate.</li>
+<li>Open the execution receipt. Review input/output policy outcomes, primary/fallback attempts, stage durations, usage and cost state.</li>
+<li>If the row is not visible immediately, allow telemetry publication to complete and verify the time range and your access grants.</li>
+</ol>
+<p>Trace spans measure worker execution, not the complete client/network experience. They are not a full distributed tracing product or W3C/OpenTelemetry contract. Raw prompts/replies are excluded from retained traces. The Playground shows a current result while the page is open, but does not turn that text into a stored conversation history.</p>
+<h3 id="interpret-costs-correctly">Interpret costs correctly</h3>
+<ul>
+<li><code>usage.prompt_tokens</code> / <code>completion_tokens</code> are provider-reported or adapter-normalized counts, not a local tokenizer billing guarantee.</li>
+<li>A connection needs explicit input/output rates per million tokens for a cost estimate. Missing prices appear <strong>Unpriced</strong>, not free.</li>
+<li><code>frothai.estimated_cost_usd</code> is an estimate, not a provider invoice.</li>
+<li>Cache-hit usage can replay the original token counts without a new upstream generation charge; do not sum cached counts as newly billed generation.</li>
+<li>Output policy blocks and failed/retried attempts can still incur provider usage. <code>cost_partial</code> signals incomplete accounting; failed attempts may not report tokens.</li>
+</ul>
+<p>Use <strong>Usage &amp; spend</strong> for filtered aggregate views. Key cards show a rolling 24-hour usage view. Event lists use cursor pagination; exporting the displayed page does not export all matching history.</p>
+<h2 id="9-errors-and-troubleshooting">9. Errors and troubleshooting</h2>
+<p>Read both HTTP status and the safe JSON <code>error.message</code> / <code>error.type</code> where present. Infrastructure can return non-JSON errors, so clients should handle that too. Guard blocks can return <code>guardrail_blocked</code>; upstream failures are sanitized and normally return <code>upstream_error</code> rather than the provider&#x27;s full private error.</p>
+<div class="table-wrap"><table><thead><tr><th>Symptom / status</th><th>Developer action</th></tr></thead><tbody>
+<tr><td>400 invalid input</td><td>Check body shape, text message roles, variables, unsupported tools/multimodal fields and supported operation</td></tr>
+<tr><td>401</td><td>Check the issued/imported inference key, expiry, environment and worker sync; upstream provider keys do not authenticate Froth</td></tr>
+<tr><td>402</td><td>Contact the gateway administrator: product entitlement prevents inference; not fixed with another model retry</td></tr>
+<tr><td>403</td><td>Inspect error/trace: key scope, read-only access or a policy block; do not blindly retry</td></tr>
+<tr><td>404 alias / endpoint</td><td>Confirm published enabled alias, <code>/v1</code> exactly once, correct operation and connection access</td></tr>
+<tr><td>413</td><td>Reduce body size; large RAG contexts must fit gateway and model limits</td></tr>
+<tr><td>429</td><td>Respect the current config limit; coordinate retry/backoff. Worker-local quota is not a global spend limit</td></tr>
+<tr><td>502 <code>upstream_error</code></td><td>Provider rejected/failed/timed out or returned an unsupported shape; share the trace with the gateway team</td></tr>
+<tr><td>503</td><td>Worker/lease or gateway availability issue; capture time/status/trace and escalate; agree retries</td></tr>
+<tr><td>TLS / connection failure</td><td>Confirm the approved URL/certificate/network access; do not disable production certificate verification</td></tr>
+<tr><td>Playground succeeds, application fails</td><td>Compare alias, credentials/scope, variables, system/user messages, generation and stream settings</td></tr>
+<tr><td>Missing tokens / Unpriced</td><td>Check provider usage reporting and configured prices with the config owner</td></tr>
+<tr><td>Response takes longer than Portkey/direct call</td><td>Compare identical upstream, prompt/context, output limit, temperature, retries, cache, concurrency and streaming mode</td></tr>
+</tbody></table></div>
+<p>A provider&#x27;s 401/429/503 may be sanitized into a gateway 502 after configured attempts; do not interpret all 502 as a gateway crash or all upstream 429 as a direct application quota response.</p>
+<p>For a support ticket include environment/host (no key), application/version, UTC timestamp, alias, status/error type, gateway request/trace ID, request shape without sensitive values, expected/actual outcome and whether reproduction is safe. Share full inputs only through approved YTL channels when necessary. Never attach raw keys or a populated API-client environment.</p>
+<h2 id="10-optional-platform-api-automation">10. Optional Platform API automation</h2>
+<p>Most applications need only inference. Use a <strong>separate</strong> personal platform token when an approved automation job must list/configure resources or read telemetry. It inherits the issuing user&#x27;s live role/grants. AI keys cannot access these endpoints; platform tokens cannot administer MFA and cannot mint additional platform tokens.</p>
+<div class="table-wrap"><table><thead><tr><th>Operation</th><th>Endpoint</th></tr></thead><tbody>
+<tr><td>Confirm caller identity/grants</td><td><code>GET /api/me</code></td></tr>
+<tr><td>List connections</td><td><code>GET /api/providers</code></td></tr>
+<tr><td>List published configs</td><td><code>GET /api/pipelines</code></td></tr>
+<tr><td>Create/update an allowed config</td><td><code>POST /api/pipelines</code>, <code>PUT /api/pipelines/{id}</code></td></tr>
+<tr><td>Read/publish prompts</td><td><code>GET/POST /api/prompts</code>, <code>PUT /api/prompts/{id}</code></td></tr>
+<tr><td>Read/create/edit guards</td><td><code>GET/POST /api/guardrails</code>, <code>PUT /api/guardrails/{id}</code></td></tr>
+<tr><td>Issue/revoke permitted inference keys</td><td><code>POST /api/keys</code>, <code>DELETE /api/keys/{id}</code></td></tr>
+<tr><td>Query requests</td><td><code>GET /api/events</code></td></tr>
+<tr><td>Query aggregate usage</td><td><code>GET /api/analytics</code></td></tr>
+<tr><td>Download management contract</td><td><code>GET /api/openapi.json</code></td></tr>
+</tbody></table></div>
+<p>Management base URL is the portal origin <strong>without <code>/v1</code></strong>. Example read-only lookup:</p>
+<div class="code-label">bash</div><pre><code>curl --silent --show-error \
+  &#x27;https://YOUR_FROTH_HOST/api/events?type=request&amp;trace_id=YOUR_TRACE_ID&amp;limit=1&#x27; \
+  -H &#x27;Authorization: Bearer YOUR_PLATFORM_TOKEN&#x27;</code></pre>
+<p>The event response is <code>{ &quot;items&quot;: [...], ... }</code>, not a universal outer <code>data</code> wrapper. Use returned <code>next_cursor</code> as <code>cursor</code> for subsequent pages. Default limit is 50, maximum 500; time windows are capped at 366 days and access filters apply. See <code>platform-openapi.json</code> for request fields/statuses and the authenticated Admin API explorer for permitted calls. Catalog operations are real writes—review before executing. The contract is manually maintained; verify response shapes in your integration tests rather than assuming complete vendor API parity.</p>
+<p>Do not build per-request create/update calls into your normal chat path. Config/prompt publication is a controlled management workflow; chat references an already published alias. Deleting referenced resources is blocked until dependencies are detached. Published prompt changes must be reviewed before updating config pins.</p>
+<h2 id="11-migration-acceptance-and-rollout">11. Migration acceptance and rollout</h2>
+<p>Complete these checks per application in a non-production environment, using approved synthetic/test data:</p>
+<div class="table-wrap"><table><thead><tr><th>Check</th><th>Pass criterion</th></tr></thead><tbody>
+<tr><td>Alias/key</td><td>Correct environment and allowed aliases discovered; disallowed alias/key fails safely</td></tr>
+<tr><td>Basic chat</td><td>Text response parsed correctly; exact request/response shape handled</td></tr>
+<tr><td>Prompt contract</td><td>Correct version, defaults, variables, message order and no duplicated question/system instruction</td></tr>
+<tr><td>Generation</td><td>Effective output/token/temperature policy matches the approved config</td></tr>
+<tr><td>Input/output policies</td><td>Known pass, redact and block cases verified; app handles 403 without retry loops</td></tr>
+<tr><td>Embeddings / RAG</td><td>Required endpoint, vector dimension/model and index compatibility validated</td></tr>
+<tr><td>Streaming</td><td>Application accepts buffered behavior, or the live-streaming gap is recorded as a blocker</td></tr>
+<tr><td>Reliability</td><td>Timeout, quota, upstream failure, fallback and retry ownership tested</td></tr>
+<tr><td>Observability</td><td>App request maps to Froth trace; token/cost semantics understood; secrets absent from logs</td></tr>
+<tr><td>Permissions</td><td>Team can view only its permitted connections/traces and use approved keys</td></tr>
+<tr><td>Feature parity</td><td>Every Portkey-specific dependency mapped or explicitly blocked/removed with approval</td></tr>
+<tr><td>Rollback</td><td>Config switch back to Portkey remains possible until acceptance; avoid duplicating customer requests</td></tr>
+</tbody></table></div>
+<p>Use a feature flag/environment switch and a small controlled rollout. Record the application version, approved alias/config/prompt version, test date and owner. Do not send shadow traffic containing customer data to another provider/environment without approval; duplicate inference may incur cost and change data-handling obligations. Keep the existing Portkey integration until the owning teams sign off. No migration is complete solely because the first request returned 200.</p>
+<h3 id="current-compatibility-boundary">Current compatibility boundary</h3>
+<p>Supported: text chat, configured aliases, compatible embeddings, prompt variables/version pins, deterministic guards, configured eligible retries/fallback, weighted targets, exact worker-local cache, usage and custom request receipts. Not implemented as equivalent contracts: live provider streaming, tools/function calling, multimodal normalization, Responses API, native rerank, prompt-completion vendor endpoints, semantic cache, feedback/evaluation APIs, MCP gateway, arbitrary Portkey metadata propagation, global atomic rate/spend budgets or complete Portkey API parity.</p>
+<h2 id="12-files-in-the-developer-pack">12. Files in the developer pack</h2>
+<ul>
+<li><code>README.md</code> and <code>GUIDE.html</code>: this guide in editable and offline reading formats.</li>
+<li><code>inference-openapi.json</code>: three public inference operations and the supported request/response shapes.</li>
+<li><code>platform-openapi.json</code>: exact current gateway management contract, separate permissions/token.</li>
+<li><code>MIGRATION-MAPPING.csv</code>: per-application Portkey-to-Froth review template.</li>
+<li><code>examples/chat.py</code>, <code>chat.mjs</code>, <code>chat.sh</code>: plain HTTP clients with environment variables and trace/error handling.</li>
+<li><code>examples/openai_chat.py</code>, <code>openai_chat.mjs</code>: OpenAI-compatible SDK starting points with automatic retries disabled.</li>
+<li><code>examples/bruno/</code>: a no-secret Bruno collection for models, chat, variables and embeddings.</li>
+<li><code>VERIFICATION.md</code>: what was checked, and what still needs YTL environment acceptance.</li>
+</ul>
+<p>This pack contains no runtime deployment bundle, database dump, provider keys, application keys, customer request samples or private configuration. The gateway team must provide the approved host/alias/key and confirm per-application parity before cutover.</p><footer>Prepared against the implemented Froth API. Confirm environment-specific settings and acceptance before production cutover. This is not an AWS deployment guide.</footer></main></div></body></html>

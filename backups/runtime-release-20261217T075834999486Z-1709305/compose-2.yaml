@@ -1,0 +1,32 @@
+# AWS production overlay. Four containers; public ingress stays on the Caddy host service.
+x-production-env: &production-env
+  ALLOW_HTTP: "false"
+  TEMP_MODE: "false"
+  TRUSTED_PROXY_CIDRS: ${FROTH_TRUSTED_PROXY_CIDRS:-172.29.60.1/32,127.0.0.1/32,::1/128}
+services:
+  database:
+    image: frothai-production-postgres:20261205
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+  control-plane:
+    image: frothai-production-gateway:20261205
+    environment:
+      <<: *production-env
+      ENCRYPTION_KEY: ${ENCRYPTION_KEY:?Install the approved Contabo state first}
+    ports: !override ["127.0.0.1:8334:8080"]
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+  runtime-a:
+    image: frothai-production-gateway:20261205
+    environment: *production-env
+    ports: !override ["127.0.0.1:8134:8080"]
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+  runtime-b:
+    image: frothai-production-gateway:20261205
+    environment: *production-env
+    ports: !override ["127.0.0.1:8144:8080"]
+    logging: {driver: local, options: {max-size: "10m", max-file: "3"}}
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: ${FROTH_SUBNET:-172.29.60.0/24}
+          gateway: ${FROTH_GATEWAY:-172.29.60.1}

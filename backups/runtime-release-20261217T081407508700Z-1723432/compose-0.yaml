@@ -1,0 +1,116 @@
+# Four core containers. PostgreSQL/state volume names retain existing data.
+name: frothai-ai
+services:
+  database:
+    image: frothai-ai-postgres:local
+    build: ./database
+    environment:
+      POSTGRES_DB: placpassport
+      POSTGRES_USER: placpassport
+      POSTGRES_PASSWORD: ${DATABASE_PASSWORD:?Run scripts/setup.sh}
+    volumes: ["database:/var/lib/postgresql/data"]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=32m", "/var/run/postgresql:rw,noexec,nosuid,size=8m,mode=1777"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U placpassport"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+  control-plane:
+    image: frothai-ai-gateway:local
+    build: .
+    environment:
+      APP_ROLE: control-plane
+      AI_ONLY_MODE: "true"
+      SINGLE_COMPANY_MODE: "true"
+      TEMP_MODE: ${TEMP_MODE:-false}
+      DB_HOST: database
+      DB_PASSWORD: ${DATABASE_PASSWORD}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Run scripts/setup.sh}
+      NODE_SECRET: ${NODE_SECRET}
+      NODE_ID: control-plane
+      NODE_DOMAINS: runtime-a=ai,runtime-b=ai
+      NODE_URLS: runtime-a=https://runtime-a:8080,runtime-b=https://runtime-b:8080
+      NODE_TOKENS: runtime-a:${WORKER_A_TOKEN},runtime-b:${WORKER_B_TOKEN}
+      TLS_CERT_FILE: /run/tls/server.crt
+      TLS_KEY_FILE: /run/tls/server.key
+      GATEWAY_CA_FILE: /run/tls/ca.crt
+      ALLOW_HTTP: "true"
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+      PORTAL_DIR: /portal
+      UI_CONFIG_FILE: /etc/frothai/ui/branding.json
+      UI_UPLOAD_DIR: /branding-uploads
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${PORTAL_HTTP_PORT:-8332}:8081", "${BIND_ADDRESS:-127.0.0.1}:${PORTAL_HTTPS_PORT:-8334}:8080"]
+    volumes:
+      - tls-cp:/run/tls:ro
+      - branding-uploads:/branding-uploads
+      - ./config/ui:/etc/frothai/ui:ro
+    depends_on:
+      database: {condition: service_healthy}
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
+    stop_grace_period: 75s
+    restart: unless-stopped
+  runtime-a: &worker
+    image: frothai-ai-gateway:local
+    build: .
+    environment: &worker-env
+      APP_ROLE: data-plane
+      AI_ONLY_MODE: "true"
+      WORKER_DOMAIN: ai
+      NODE_ID: runtime-a
+      NODE_SECRET: ${WORKER_A_TOKEN}
+      CONTROL_PLANE_URL: https://control-plane:8080
+      TLS_CERT_FILE: /run/tls/server.crt
+      TLS_KEY_FILE: /run/tls/server.key
+      GATEWAY_CA_FILE: /run/tls/ca.crt
+      ALLOW_HTTP: "true"
+      TRUSTED_PROXY_CIDRS: ${TRUSTED_PROXY_CIDRS:-}
+      STATE_DIR: /state
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${WORKER_A_HTTP_PORT:-8131}:8081", "${BIND_ADDRESS:-127.0.0.1}:${WORKER_A_HTTPS_PORT:-8134}:8080"]
+    volumes: ["worker-a:/state", "tls-a:/run/tls:ro"]
+    depends_on:
+      control-plane: {condition: service_healthy}
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=16m"]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    pids_limit: 512
+    stop_grace_period: 75s
+    restart: unless-stopped
+  runtime-b:
+    <<: *worker
+    environment:
+      <<: *worker-env
+      NODE_ID: runtime-b
+      NODE_SECRET: ${WORKER_B_TOKEN}
+    ports: ["${BIND_ADDRESS:-127.0.0.1}:${WORKER_B_HTTP_PORT:-8141}:8081", "${BIND_ADDRESS:-127.0.0.1}:${WORKER_B_HTTPS_PORT:-8144}:8080"]
+    volumes: ["worker-b:/state", "tls-b:/run/tls:ro"]
+  temp:
+    profiles: [temp]
+    image: frothai-ai-fixture:local
+    build: ./fixture
+    networks:
+      default:
+        aliases: [fixture]
+    read_only: true
+    tmpfs: ["/tmp:rw,noexec,nosuid,size=8m"]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 64
+    restart: unless-stopped
+volumes:
+  database:
+  worker-a:
+  worker-b:
+  tls-cp:
+  tls-a:
+  tls-b:
+  branding-uploads:

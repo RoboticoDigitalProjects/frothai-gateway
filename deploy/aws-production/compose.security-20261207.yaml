@@ -1,0 +1,10 @@
+# Apply only after candidate scan/smoke acceptance and during the agreed maintenance window.
+services:
+  database:
+    image: frothai-production-postgres:security-20261207
+  control-plane:
+    image: frothai-production-gateway:security-20261207
+  runtime-a:
+    image: frothai-production-gateway:security-20261207
+  runtime-b:
+    image: frothai-production-gateway:security-20261207

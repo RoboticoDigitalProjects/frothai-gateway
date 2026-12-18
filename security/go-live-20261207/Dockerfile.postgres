@@ -1,0 +1,4 @@
+FROM frothai-production-postgres:20261205
+USER root
+RUN apk upgrade --no-cache
+USER postgres

@@ -1,0 +1,15 @@
+meta {
+  name: List permitted aliases
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{FROTH_BASE_URL}}/models
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{FROTH_API_KEY}}
+}

@@ -1,0 +1,2488 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "FrothAI Gateway Platform API",
+    "version": "0.11.0",
+    "description": "FrothAI Gateway management API. Portal sessions and personal Platform API tokens inherit live RBAC permissions. Inference keys do not authorize management. Interactive explorer: /?view=Admin%20API."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current deployment (control plane)"
+    }
+  ],
+  "security": [
+    {
+      "portalBearer": []
+    },
+    {
+      "portalCookie": []
+    }
+  ],
+  "components": {
+    "securitySchemes": {
+      "portalBearer": {
+        "type": "http",
+        "scheme": "bearer"
+      },
+      "portalCookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "frothai_ai_session"
+      }
+    }
+  },
+  "paths": {
+    "/api/auth/login": {
+      "post": {
+        "summary": "Sign in and obtain a portal session (JSON token and HttpOnly cookie)",
+        "responses": {
+          "200": {
+            "description": "Session issued only after all factors pass, or mfa_required:true without a token/cookie. Resubmit email/password plus code or recovery_code."
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Six-digit TOTP when MFA is enabled."
+                  },
+                  "recovery_code": {
+                    "type": "string",
+                    "description": "One-time recovery code instead of code."
+                  }
+                }
+              },
+              "example": {
+                "email": "admin@your-company.com",
+                "password": "YOUR_PASSWORD"
+              }
+            }
+          }
+        },
+        "security": [],
+        "operationId": "post_api_auth_login",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/auth/logout": {
+      "post": {
+        "summary": "Revoke portal session",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "operationId": "post_api_auth_logout",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/providers": {
+      "get": {
+        "summary": "List provider connections",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_providers",
+        "tags": [
+          "Connections"
+        ]
+      },
+      "post": {
+        "summary": "Create a provider connection",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "vendor": {
+                    "type": "string"
+                  },
+                  "adapter": {
+                    "type": "string"
+                  },
+                  "base_url": {
+                    "type": "string"
+                  },
+                  "model": {
+                    "type": "string"
+                  },
+                  "api_key": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "name": "OpenAI connection",
+                "vendor": "openai",
+                "adapter": "openai",
+                "base_url": "https://api.openai.com/v1",
+                "model": "YOUR_MODEL_ID",
+                "api_key": "YOUR_PROVIDER_KEY",
+                "enabled": false
+              }
+            }
+          }
+        },
+        "operationId": "post_api_providers",
+        "tags": [
+          "Connections"
+        ]
+      }
+    },
+    "/api/providers/{id}": {
+      "put": {
+        "summary": "Update a provider connection",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "enabled": false
+              }
+            }
+          }
+        },
+        "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.",
+        "operationId": "put_api_providers_id",
+        "tags": [
+          "Connections"
+        ]
+      },
+      "delete": {
+        "summary": "Delete a provider connection",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_providers_id",
+        "tags": [
+          "Connections"
+        ]
+      }
+    },
+    "/api/pipelines": {
+      "get": {
+        "summary": "List model configurations",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_pipelines",
+        "tags": [
+          "Model configs"
+        ]
+      },
+      "post": {
+        "summary": "Create a model configuration",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "alias": {
+                    "type": "string"
+                  },
+                  "provider_id": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "strategy": {
+                    "type": "string"
+                  },
+                  "guardrail_ids": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "retry_attempts": {
+                    "type": "integer"
+                  },
+                  "rpm": {
+                    "type": "integer"
+                  },
+                  "cache_enabled": {
+                    "type": "boolean"
+                  },
+                  "generation_defaults": {
+                    "type": "object"
+                  }
+                }
+              },
+              "example": {
+                "name": "Assistant configuration",
+                "alias": "assistant",
+                "provider_id": "YOUR_CONNECTION_ID",
+                "enabled": false,
+                "strategy": "single",
+                "guardrail_ids": [],
+                "retry_attempts": 0,
+                "rpm": 60,
+                "cache_enabled": false,
+                "generation_defaults": {
+                  "max_tokens": 300,
+                  "temperature": 0.2
+                }
+              }
+            }
+          }
+        },
+        "description": " AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0\u20133), attempt_timeout_ms (100\u201360000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics.",
+        "operationId": "post_api_pipelines",
+        "tags": [
+          "Model configs"
+        ]
+      }
+    },
+    "/api/pipelines/{id}": {
+      "put": {
+        "summary": "Update a model configuration",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "enabled": false
+              }
+            }
+          }
+        },
+        "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0\u20133), attempt_timeout_ms (100\u201360000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics.",
+        "operationId": "put_api_pipelines_id",
+        "tags": [
+          "Model configs"
+        ]
+      },
+      "delete": {
+        "summary": "Delete a model configuration",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_pipelines_id",
+        "tags": [
+          "Model configs"
+        ]
+      }
+    },
+    "/api/prompts": {
+      "get": {
+        "summary": "List prompt templates",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_prompts",
+        "tags": [
+          "Prompts"
+        ]
+      },
+      "post": {
+        "summary": "Create a prompt template",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "template": {
+                    "type": "string"
+                  },
+                  "variables": {
+                    "type": "object"
+                  },
+                  "owner_service_id": {
+                    "type": "string",
+                    "description": "AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource."
+                  }
+                }
+              },
+              "example": {
+                "name": "Helpful assistant",
+                "template": "You are a helpful assistant for {{team}}.",
+                "variables": {
+                  "team": "Support"
+                }
+              }
+            }
+          }
+        },
+        "operationId": "post_api_prompts",
+        "tags": [
+          "Prompts"
+        ]
+      }
+    },
+    "/api/prompts/{id}": {
+      "put": {
+        "summary": "Update a prompt template",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "template": {
+                    "type": "string"
+                  },
+                  "variables": {
+                    "type": "object"
+                  },
+                  "owner_service_id": {
+                    "type": "string",
+                    "description": "AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource."
+                  }
+                }
+              },
+              "example": {
+                "name": "Helpful assistant",
+                "template": "You are a helpful assistant for {{team}}.",
+                "variables": {
+                  "team": "Support"
+                }
+              }
+            }
+          }
+        },
+        "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.",
+        "operationId": "put_api_prompts_id",
+        "tags": [
+          "Prompts"
+        ]
+      },
+      "delete": {
+        "summary": "Delete a prompt template",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_prompts_id",
+        "tags": [
+          "Prompts"
+        ]
+      }
+    },
+    "/api/guardrails": {
+      "get": {
+        "summary": "List guardrails",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_guardrails",
+        "tags": [
+          "Guardrails"
+        ]
+      },
+      "post": {
+        "summary": "Create a guardrail",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "plugin": {
+                    "type": "string"
+                  },
+                  "pattern": {
+                    "type": "string"
+                  },
+                  "stage": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "owner_service_id": {
+                    "type": "string",
+                    "description": "AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource."
+                  }
+                }
+              },
+              "example": {
+                "name": "Block test phrase",
+                "plugin": "contains",
+                "pattern": "FROTH_BLOCK_TEST",
+                "stage": "input",
+                "action": "block",
+                "enabled": true
+              }
+            }
+          }
+        },
+        "operationId": "post_api_guardrails",
+        "tags": [
+          "Guardrails"
+        ]
+      }
+    },
+    "/api/guardrails/{id}": {
+      "put": {
+        "summary": "Update a guardrail",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  },
+                  "owner_service_id": {
+                    "type": "string",
+                    "description": "AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource."
+                  }
+                }
+              },
+              "example": {
+                "enabled": false
+              }
+            }
+          }
+        },
+        "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.",
+        "operationId": "put_api_guardrails_id",
+        "tags": [
+          "Guardrails"
+        ]
+      },
+      "delete": {
+        "summary": "Delete a guardrail",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_guardrails_id",
+        "tags": [
+          "Guardrails"
+        ]
+      }
+    },
+    "/api/keys": {
+      "get": {
+        "summary": "List AI inference keys",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_keys",
+        "tags": [
+          "AI keys"
+        ]
+      },
+      "post": {
+        "summary": "Create a AI inference key",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "service_id": {
+                    "type": "string"
+                  },
+                  "expires_days": {
+                    "type": "integer"
+                  }
+                }
+              },
+              "example": {
+                "name": "Application key",
+                "service_id": "YOUR_CONNECTION_ID",
+                "expires_days": 30
+              }
+            }
+          }
+        },
+        "operationId": "post_api_keys",
+        "tags": [
+          "AI keys"
+        ]
+      }
+    },
+    "/api/keys/{id}": {
+      "delete": {
+        "summary": "Revoke an AI inference key",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_keys_id",
+        "tags": [
+          "AI keys"
+        ]
+      }
+    },
+    "/api/workers": {
+      "get": {
+        "summary": "List worker identities, health and synchronization status",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_workers",
+        "tags": [
+          "Workers"
+        ]
+      },
+      "post": {
+        "summary": "Register a worker and issue its one-time node token",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "id",
+                  "url"
+                ],
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "example": "runtime-c"
+                  },
+                  "url": {
+                    "type": "string",
+                    "format": "uri",
+                    "example": "https://runtime-c:8080"
+                  }
+                }
+              },
+              "example": {
+                "id": "runtime-c",
+                "url": "https://runtime-c:8080"
+              }
+            }
+          }
+        },
+        "operationId": "post_api_workers",
+        "tags": [
+          "Workers"
+        ]
+      }
+    },
+    "/api/workers/{id}": {
+      "put": {
+        "summary": "Enable or disable a worker identity and lease renewal",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "enabled"
+                ],
+                "properties": {
+                  "enabled": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "enabled": false
+              }
+            }
+          }
+        },
+        "operationId": "put_api_workers_id",
+        "tags": [
+          "Workers"
+        ]
+      }
+    },
+    "/api/branding": {
+      "get": {
+        "summary": "Read portal branding",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_branding",
+        "tags": [
+          "Branding"
+        ]
+      },
+      "put": {
+        "summary": "Update portal branding",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            }
+          }
+        },
+        "operationId": "put_api_branding",
+        "tags": [
+          "Branding"
+        ]
+      },
+      "delete": {
+        "summary": "Reset branding to deployment defaults",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "delete_api_branding",
+        "tags": [
+          "Branding"
+        ]
+      }
+    },
+    "/api/branding/logo": {
+      "post": {
+        "summary": "Upload a validated PNG/JPEG/GIF logo, up to 2 MiB",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "image"
+                ],
+                "properties": {
+                  "image": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "operationId": "post_api_branding_logo",
+        "tags": [
+          "Branding"
+        ]
+      }
+    },
+    "/api/playground": {
+      "post": {
+        "summary": "Execute an AI Config through a healthy shared worker",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "model": {
+                    "type": "string"
+                  },
+                  "messages": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  },
+                  "variables": {
+                    "type": "object"
+                  },
+                  "stream": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "model": "YOUR_MODEL_ALIAS",
+                "messages": [
+                  {
+                    "role": "user",
+                    "content": "Explain a VPN in two sentences."
+                  }
+                ],
+                "variables": {},
+                "stream": false
+              }
+            }
+          }
+        },
+        "operationId": "post_api_playground",
+        "tags": [
+          "Playground"
+        ]
+      }
+    },
+    "/api/events": {
+      "get": {
+        "summary": "Read company events",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "UTC Unix seconds"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "UTC Unix seconds"
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "pipeline",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "node",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "key_label",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "cache",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "trace_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "min_ms",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "request",
+                "audit",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 50
+            }
+          },
+          {
+            "name": "cursor",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Cursor-paginated events; total covers the full filtered window.",
+        "operationId": "get_api_events",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/api/analytics": {
+      "get": {
+        "summary": "Read company analytics",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "UTC Unix seconds"
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "schema": {
+              "type": "integer"
+            },
+            "description": "UTC Unix seconds"
+          },
+          {
+            "name": "service_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "pipeline",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "model",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "node",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "key_label",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "cache",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "trace_id",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Server-side filter"
+          },
+          {
+            "name": "min_ms",
+            "in": "query",
+            "schema": {
+              "type": "number"
+            },
+            "description": "Server-side filter"
+          }
+        ],
+        "description": "Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Full-window SQL aggregation, not limited to a list page. Includes p50/p95/p99, tokens, priced/unpriced counts, model breakdown and timeseries.",
+        "operationId": "get_api_analytics",
+        "tags": [
+          "Observability"
+        ]
+      }
+    },
+    "/api/members": {
+      "get": {
+        "summary": "Read company members",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_members",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/nodes": {
+      "get": {
+        "summary": "Read company nodes",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "operationId": "get_api_nodes",
+        "tags": [
+          "Workers"
+        ]
+      }
+    },
+    "/api/invitations": {
+      "post": {
+        "summary": "Create a one-use company invitation",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "email": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "email": "colleague@your-company.com",
+                "role": "user"
+              }
+            }
+          }
+        },
+        "operationId": "post_api_invitations",
+        "tags": [
+          "Users and roles"
+        ]
+      },
+      "get": {
+        "summary": "List pending user invitations",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "operationId": "get_api_invitations",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/auth/join": {
+      "post": {
+        "summary": "Accept an invitation and establish a company session",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true,
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "password": {
+                    "type": "string"
+                  },
+                  "token": {
+                    "type": "string"
+                  }
+                }
+              },
+              "example": {
+                "name": "Your name",
+                "email": "invited@your-company.com",
+                "password": "YOUR_PASSWORD",
+                "token": "YOUR_INVITATION_TOKEN"
+              }
+            }
+          }
+        },
+        "security": [],
+        "operationId": "post_api_auth_join",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/members/{id}": {
+      "delete": {
+        "summary": "Remove membership and revoke serving credentials at worker sync",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "operationId": "delete_api_members_id",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/migrations": {
+      "get": {
+        "summary": "Read imported inventory mapping and blockers",
+        "description": "Company administrators only. Reports include captured source version mapping, unverified model catalog entries and connection setup requirements.",
+        "responses": {
+          "200": {
+            "description": "Migration reports"
+          },
+          "403": {
+            "description": "Administrator required"
+          }
+        },
+        "operationId": "get_api_migrations",
+        "tags": [
+          "Migration"
+        ]
+      }
+    },
+    "/api/license": {
+      "get": {
+        "summary": "Read installed license, enforcement and expiry status",
+        "responses": {
+          "200": {
+            "description": "License status and verified claims; invalid or expired licenses return status invalid without blocking management"
+          },
+          "401": {
+            "description": "Platform authentication required"
+          }
+        },
+        "operationId": "get_api_license",
+        "tags": [
+          "Licensing"
+        ]
+      }
+    },
+    "/api/service-access": {
+      "get": {
+        "summary": "List member connection grants (Admin or Super Admin)",
+        "responses": {
+          "200": {
+            "description": "items of user_id, service_id, service_type and access"
+          },
+          "403": {
+            "description": "Administrator required"
+          }
+        },
+        "operationId": "get_api_service_access",
+        "tags": [
+          "Users and roles"
+        ]
+      },
+      "put": {
+        "summary": "Assign role and connection grants; only Super Admin manages Admins",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "user_id",
+                  "role",
+                  "grants"
+                ],
+                "properties": {
+                  "user_id": {
+                    "type": "string"
+                  },
+                  "role": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "admin",
+                      "developer",
+                      "viewer"
+                    ],
+                    "description": "Use user or admin; developer/viewer retained for compatibility"
+                  },
+                  "grants": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "required": [
+                        "service_id",
+                        "service_type",
+                        "access"
+                      ],
+                      "properties": {
+                        "service_id": {
+                          "type": "string"
+                        },
+                        "service_type": {
+                          "type": "string",
+                          "enum": [
+                            "ai"
+                          ]
+                        },
+                        "access": {
+                          "type": "string",
+                          "enum": [
+                            "ro",
+                            "rw"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Permissions updated and existing AI keys revoked"
+          },
+          "403": {
+            "description": "Insufficient authority"
+          },
+          "409": {
+            "description": "Super Admin is protected"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "operationId": "put_api_service_access",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/invitations/{id}": {
+      "delete": {
+        "summary": "Revoke a pending invitation; Admin invitations require Super Admin",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Revoked"
+          },
+          "403": {
+            "description": "Insufficient authority"
+          },
+          "404": {
+            "description": "Invitation not found"
+          }
+        },
+        "operationId": "delete_api_invitations_id",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/me": {
+      "get": {
+        "summary": "Read your identity, role and connection permissions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "operationId": "get_api_me",
+        "tags": [
+          "Authentication"
+        ]
+      }
+    },
+    "/api/deployment": {
+      "get": {
+        "summary": "Read deployment mode and initialization status",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "security": [],
+        "operationId": "get_api_deployment",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/company": {
+      "get": {
+        "summary": "Read company details and your permissions",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "operationId": "get_api_company",
+        "tags": [
+          "Platform"
+        ]
+      },
+      "put": {
+        "summary": "Update company display name",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {
+                "name": "Your company"
+              }
+            }
+          }
+        },
+        "operationId": "put_api_company",
+        "tags": [
+          "Platform"
+        ]
+      }
+    },
+    "/api/platform-tokens": {
+      "get": {
+        "summary": "List your Platform API automation tokens",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "operationId": "get_api_platform_tokens",
+        "tags": [
+          "Platform tokens"
+        ]
+      },
+      "post": {
+        "summary": "Create a personal automation token",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          },
+          "400": {
+            "description": "Invalid input"
+          },
+          "201": {
+            "description": "Created. Credentials or invitation secrets, when issued, are shown once."
+          }
+        },
+        "description": "Requires a signed-in session. The secret is returned once. Tokens inherit your live role and grants; they cannot invoke the data plane.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {
+                "name": "Administration automation",
+                "expires_days": 30
+              }
+            }
+          }
+        },
+        "operationId": "post_api_platform_tokens",
+        "tags": [
+          "Platform tokens"
+        ]
+      }
+    },
+    "/api/platform-tokens/{id}": {
+      "delete": {
+        "summary": "Revoke one of your Platform API automation tokens",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          }
+        },
+        "operationId": "delete_api_platform_tokens_id",
+        "tags": [
+          "Platform tokens"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Resource identifier returned by the corresponding list endpoint",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ]
+      }
+    },
+    "/api/invitations/accept": {
+      "post": {
+        "summary": "Accept an invitation for your authenticated account",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Insufficient role or connection grant"
+          },
+          "400": {
+            "description": "Invalid input"
+          }
+        },
+        "description": "For an existing authenticated account. New users should use /api/auth/join.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "example": {
+                "token": "YOUR_INVITATION_TOKEN"
+              }
+            }
+          }
+        },
+        "operationId": "post_api_invitations_accept",
+        "tags": [
+          "Users and roles"
+        ]
+      }
+    },
+    "/api/plugins": {
+      "get": {
+        "summary": "List built-in AI guardrail check types",
+        "operationId": "get_api_plugins",
+        "tags": [
+          "Guardrails"
+        ],
+        "responses": {
+          "200": {
+            "description": "Available checks with IDs and descriptions"
+          },
+          "401": {
+            "description": "Authentication required"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa": {
+      "get": {
+        "summary": "Read your MFA status",
+        "operationId": "get_api_auth_mfa",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/setup": {
+      "post": {
+        "summary": "Start authenticator enrollment (10 minute expiry)",
+        "operationId": "post_api_auth_mfa_setup",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/enable": {
+      "post": {
+        "summary": "Verify enrollment; return recovery codes once",
+        "operationId": "post_api_auth_mfa_enable",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password",
+                  "code"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/disable": {
+      "post": {
+        "summary": "Disable MFA after password and second-factor verification",
+        "operationId": "post_api_auth_mfa_disable",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "recovery_code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/recovery-codes": {
+      "post": {
+        "summary": "Replace all recovery codes after reauthentication",
+        "operationId": "post_api_auth_mfa_recovery_codes",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "recovery_code": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/auth/mfa/reset": {
+      "post": {
+        "summary": "Super Admin: reset another member MFA after own reauthentication",
+        "operationId": "post_api_auth_mfa_reset",
+        "tags": [
+          "Account security"
+        ],
+        "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.",
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "400": {
+            "description": "Invalid or expired enrollment"
+          },
+          "401": {
+            "description": "Password/factor verification failed"
+          },
+          "403": {
+            "description": "Interactive session / role required"
+          },
+          "409": {
+            "description": "MFA state conflict"
+          },
+          "429": {
+            "description": "Verification attempts limited"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "password": {
+                    "type": "string"
+                  },
+                  "code": {
+                    "type": "string"
+                  },
+                  "recovery_code": {
+                    "type": "string"
+                  },
+                  "user_id": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "password"
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/keys/import": {
+      "post": {
+        "summary": "Import an existing application inference key (Admin or Super Admin only)",
+        "operationId": "post_api_keys_import",
+        "tags": [
+          "AI keys"
+        ],
+        "description": "Preserves a legacy application key for URL-only migration. Stores only its SHA-256 digest. Does not return the key. Existing/revoked keys cannot be reimported. Worker synchronization is required before use.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "api_key"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string"
+                  },
+                  "api_key": {
+                    "type": "string",
+                    "format": "password",
+                    "minLength": 16,
+                    "maxLength": 4096
+                  },
+                  "service_id": {
+                    "type": "string"
+                  },
+                  "expires_days": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 365,
+                    "default": 365
+                  }
+                }
+              },
+              "example": {
+                "name": "YTL RAG application",
+                "api_key": "ENTER_EXISTING_KEY_PRIVATELY",
+                "service_id": "YOUR_CONNECTION_ID",
+                "expires_days": 365
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Imported; response contains id, name, expiry and scope, never the key"
+          },
+          "400": {
+            "description": "Invalid key, expiry or scope"
+          },
+          "401": {
+            "description": "Authentication required"
+          },
+          "403": {
+            "description": "Platform administrator required"
+          },
+          "409": {
+            "description": "Key already registered"
+          }
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "AI keys"
+    },
+    {
+      "name": "Authentication"
+    },
+    {
+      "name": "Branding"
+    },
+    {
+      "name": "Connections"
+    },
+    {
+      "name": "Guardrails"
+    },
+    {
+      "name": "Licensing"
+    },
+    {
+      "name": "Migration"
+    },
+    {
+      "name": "Model configs"
+    },
+    {
+      "name": "Observability"
+    },
+    {
+      "name": "Platform"
+    },
+    {
+      "name": "Platform tokens"
+    },
+    {
+      "name": "Playground"
+    },
+    {
+      "name": "Prompts"
+    },
+    {
+      "name": "Users and roles"
+    },
+    {
+      "name": "Workers"
+    }
+  ]
+}

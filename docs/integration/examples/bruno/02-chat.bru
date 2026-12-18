@@ -1,0 +1,34 @@
+meta {
+  name: Text chat
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{FROTH_BASE_URL}}/chat/completions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{FROTH_API_KEY}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "model": "{{FROTH_MODEL_ALIAS}}",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Explain what a VPN is in two sentences."
+      }
+    ],
+    "max_tokens": 150,
+    "temperature": 0.3,
+    "stream": false
+  }
+}

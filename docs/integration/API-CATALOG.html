@@ -1,0 +1,1272 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Froth AI Gateway — YTL Developer Integration Guide</title><style>
+    :root{font-family:Arial,Helvetica,sans-serif;color:#172b46;background:#f3f6fa;font-size:16px;line-height:1.65}
+    *{box-sizing:border-box}body{margin:0}header{background:#10203b;color:#fff;padding:25px 5vw;border-bottom:5px solid #4e82cc}header strong{font-size:22px;letter-spacing:.2px}header p{color:#d7e5f8;margin:5px 0}
+    .layout{display:grid;grid-template-columns:270px minmax(0,1060px);gap:30px;margin:30px auto;padding:0 25px;max-width:1430px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;background:#fff;padding:20px;border:1px solid #cbd5e2;border-radius:10px}nav strong{display:block;margin-bottom:15px}nav a{display:block;padding:8px 0;line-height:1.4;font-size:14px}main{background:white;border:1px solid #cbd5e2;border-radius:10px;padding:36px 42px;min-width:0}
+    h1{font-size:32px;line-height:1.2;letter-spacing:-.6px}h2{font-size:25px;border-top:2px solid #d4dfed;padding-top:30px;margin-top:45px;line-height:1.35;scroll-margin-top:20px}h3{font-size:20px;color:#214c80;margin-top:28px}h4{font-size:17px}p{margin:14px 0}a{color:#1856a1;text-decoration:underline;text-underline-offset:3px}strong{color:inherit}li{margin:9px 0}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf2fa;color:#143961;padding:2px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}.code-label{background:#dde7f4;padding:6px 14px;color:#214164;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:7px 7px 0 0;margin-top:20px}pre{margin:0 0 22px;background:#10203b;color:#f0f5ff;overflow:auto;padding:20px;border-radius:0 0 7px 7px;font-size:13px;line-height:1.55}pre code{color:inherit;background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}.table-wrap{overflow-x:auto;margin:22px 0}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;background:#e9eff7;color:#183a63;border:1px solid #bccbde;padding:12px}td{border:1px solid #cbd5e2;padding:12px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9fc}footer{border-top:1px solid #cbd5e2;padding-top:22px;margin-top:40px;color:#4d617c;font-size:13px}.note{border-left:4px solid #4e82cc;padding:12px 18px;background:#edf3fc}
+    @media(max-width:980px){.layout{display:block;padding:0 15px}nav{position:static;max-height:none;margin-bottom:20px}main{padding:22px}h1{font-size:27px}}
+    @media print{body{background:white;font-size:10pt}.layout{display:block;padding:0;margin:0}nav{display:none}header{background:white;color:#10203b;padding:0 0 15px}header p{color:#314b6c}main{border:0;padding:0}h2{break-before:page;margin-top:0}h3,th{break-after:avoid}pre{white-space:pre-wrap;background:#f1f4f9;color:#10203b;border:1px solid #cbd5e2;font-size:8pt}pre code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#143961}.table-wrap{overflow:visible}tr{break-inside:avoid}}
+    </style></head><body><header><strong>FROTH AI GATEWAY</strong><p>YTL developer integration · Portkey migration · 4 December 2026</p></header><div class="layout"><nav aria-label="Guide contents"><strong>Developer guide</strong><a href="#operations-by-module">Operations by module</a><a href="#authentication">Authentication</a><a href="#connections">Connections</a><a href="#model-configs">Model configs</a><a href="#prompts">Prompts</a><a href="#guardrails">Guardrails</a><a href="#ai-keys">AI keys</a><a href="#workers">Workers</a><a href="#branding">Branding</a><a href="#playground">Playground</a><a href="#observability">Observability</a><a href="#users-and-roles">Users and roles</a><a href="#migration">Migration</a><a href="#licensing">Licensing</a><a href="#platform">Platform</a><a href="#platform-tokens">Platform tokens</a><a href="#account-security">Account security</a></nav><main><p class="note">For application integration. Obtain the approved host, alias and inference key from the gateway team. No deployment credentials are included.</p><h1 id="froth-ai-gateway-platform-api-catalog">Froth AI Gateway — Platform API catalog</h1>
+<p>4 December 2026 · Generated from the checked-in management OpenAPI contract.</p>
+<p>Use the portal origin without <code>/v1</code>. Authenticate with a portal session or a personal Platform API Bearer token; public authentication endpoints are marked below. Role/grant checks still apply. Inference keys cannot manage resources. This catalog describes documented operations, not private internal worker protocols.</p>
+<p>For inference, prompt rendering and config headers, read <a href="PORTKEY-COMPATIBILITY.html">Portkey compatibility</a>. For full request constraints and security declarations, use <code>platform-openapi.json</code> and the live authenticated <code>/api/openapi.json</code>. Schemas are manually maintained and may omit runtime constraints; test your integration against the target deployment.</p>
+<h2 id="operations-by-module">Operations by module</h2>
+<h2 id="authentication">Authentication</h2>
+<h3 id="post-api-auth-login">POST /api/auth/login</h3>
+<p>Sign in and obtain a portal session (JSON token and HttpOnly cookie)</p>
+<p>Authentication: public or special authentication flow.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;email&quot;: &quot;admin@your-company.com&quot;,
+  &quot;password&quot;: &quot;YOUR_PASSWORD&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;email&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;code&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;Six-digit TOTP when MFA is enabled.&quot;
+    },
+    &quot;recovery_code&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;One-time recovery code instead of code.&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Session issued only after all factors pass, or mfa_required:true without a token/cookie. Resubmit email/password plus code or recovery_code.</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-logout">POST /api/auth/logout</h3>
+<p>Revoke portal session</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-join">POST /api/auth/join</h3>
+<p>Accept an invitation and establish a company session</p>
+<p>Authentication: public or special authentication flow.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Your name&quot;,
+  &quot;email&quot;: &quot;invited@your-company.com&quot;,
+  &quot;password&quot;: &quot;YOUR_PASSWORD&quot;,
+  &quot;token&quot;: &quot;YOUR_INVITATION_TOKEN&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;email&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;token&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="get-api-me">GET /api/me</h3>
+<p>Read your identity, role and connection permissions</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h2 id="connections">Connections</h2>
+<h3 id="get-api-providers">GET /api/providers</h3>
+<p>List provider connections</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-providers">POST /api/providers</h3>
+<p>Create a provider connection</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;OpenAI connection&quot;,
+  &quot;vendor&quot;: &quot;openai&quot;,
+  &quot;adapter&quot;: &quot;openai&quot;,
+  &quot;base_url&quot;: &quot;https://api.openai.com/v1&quot;,
+  &quot;model&quot;: &quot;YOUR_MODEL_ID&quot;,
+  &quot;api_key&quot;: &quot;YOUR_PROVIDER_KEY&quot;,
+  &quot;enabled&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;vendor&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;adapter&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;base_url&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;model&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;api_key&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="put-api-providers-id">PUT /api/providers/{id}</h3>
+<p>Update a provider connection</p>
+<p>Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;enabled&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-providers-id">DELETE /api/providers/{id}</h3>
+<p>Delete a provider connection</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h2 id="model-configs">Model configs</h2>
+<h3 id="get-api-pipelines">GET /api/pipelines</h3>
+<p>List model configurations</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-pipelines">POST /api/pipelines</h3>
+<p>Create a model configuration</p>
+<p>AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0–3), attempt_timeout_ms (100–60000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Assistant configuration&quot;,
+  &quot;alias&quot;: &quot;assistant&quot;,
+  &quot;provider_id&quot;: &quot;YOUR_CONNECTION_ID&quot;,
+  &quot;enabled&quot;: false,
+  &quot;strategy&quot;: &quot;single&quot;,
+  &quot;guardrail_ids&quot;: [],
+  &quot;retry_attempts&quot;: 0,
+  &quot;rpm&quot;: 60,
+  &quot;cache_enabled&quot;: false,
+  &quot;generation_defaults&quot;: {
+    &quot;max_tokens&quot;: 300,
+    &quot;temperature&quot;: 0.2
+  }
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;alias&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;provider_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;strategy&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;guardrail_ids&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;string&quot;
+      }
+    },
+    &quot;retry_attempts&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;rpm&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    },
+    &quot;cache_enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;generation_defaults&quot;: {
+      &quot;type&quot;: &quot;object&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="put-api-pipelines-id">PUT /api/pipelines/{id}</h3>
+<p>Update a model configuration</p>
+<p>Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0–3), attempt_timeout_ms (100–60000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;enabled&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-pipelines-id">DELETE /api/pipelines/{id}</h3>
+<p>Delete a model configuration</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h2 id="prompts">Prompts</h2>
+<h3 id="get-api-prompts">GET /api/prompts</h3>
+<p>List prompt templates</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-prompts">POST /api/prompts</h3>
+<p>Create a prompt template</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Helpful assistant&quot;,
+  &quot;template&quot;: &quot;You are a helpful assistant for {{team}}.&quot;,
+  &quot;variables&quot;: {
+    &quot;team&quot;: &quot;Support&quot;
+  }
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;template&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;variables&quot;: {
+      &quot;type&quot;: &quot;object&quot;
+    },
+    &quot;owner_service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource.&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="put-api-prompts-id">PUT /api/prompts/{id}</h3>
+<p>Update a prompt template</p>
+<p>Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Helpful assistant&quot;,
+  &quot;template&quot;: &quot;You are a helpful assistant for {{team}}.&quot;,
+  &quot;variables&quot;: {
+    &quot;team&quot;: &quot;Support&quot;
+  }
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;template&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;variables&quot;: {
+      &quot;type&quot;: &quot;object&quot;
+    },
+    &quot;owner_service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource.&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-prompts-id">DELETE /api/prompts/{id}</h3>
+<p>Delete a prompt template</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h2 id="guardrails">Guardrails</h2>
+<h3 id="get-api-guardrails">GET /api/guardrails</h3>
+<p>List guardrails</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-guardrails">POST /api/guardrails</h3>
+<p>Create a guardrail</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Block test phrase&quot;,
+  &quot;plugin&quot;: &quot;contains&quot;,
+  &quot;pattern&quot;: &quot;FROTH_BLOCK_TEST&quot;,
+  &quot;stage&quot;: &quot;input&quot;,
+  &quot;action&quot;: &quot;block&quot;,
+  &quot;enabled&quot;: true
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;plugin&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;pattern&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;stage&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;action&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;owner_service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource.&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="put-api-guardrails-id">PUT /api/guardrails/{id}</h3>
+<p>Update a guardrail</p>
+<p>Use the resource schema shown in the portal forms. Configuration references are validated in the company scope.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;enabled&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    },
+    &quot;owner_service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;description&quot;: &quot;AI connection scope. Required for scoped Users; omit for an administrator-managed shared resource.&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-guardrails-id">DELETE /api/guardrails/{id}</h3>
+<p>Delete a guardrail</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="get-api-plugins">GET /api/plugins</h3>
+<p>List built-in AI guardrail check types</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Available checks with IDs and descriptions</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+</tbody></table></div>
+<h2 id="ai-keys">AI keys</h2>
+<h3 id="get-api-keys">GET /api/keys</h3>
+<p>List AI inference keys</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-keys">POST /api/keys</h3>
+<p>Create a AI inference key</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Application key&quot;,
+  &quot;service_id&quot;: &quot;YOUR_CONNECTION_ID&quot;,
+  &quot;expires_days&quot;: 30
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;expires_days&quot;: {
+      &quot;type&quot;: &quot;integer&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-keys-id">DELETE /api/keys/{id}</h3>
+<p>Revoke an AI inference key</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-keys-import">POST /api/keys/import</h3>
+<p>Import an existing application inference key (Admin or Super Admin only)</p>
+<p>Preserves a legacy application key for URL-only migration. Stores only its SHA-256 digest. Does not return the key. Existing/revoked keys cannot be reimported. Worker synchronization is required before use.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;YTL RAG application&quot;,
+  &quot;api_key&quot;: &quot;ENTER_EXISTING_KEY_PRIVATELY&quot;,
+  &quot;service_id&quot;: &quot;YOUR_CONNECTION_ID&quot;,
+  &quot;expires_days&quot;: 365
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [
+    &quot;name&quot;,
+    &quot;api_key&quot;
+  ],
+  &quot;properties&quot;: {
+    &quot;name&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;api_key&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;password&quot;,
+      &quot;minLength&quot;: 16,
+      &quot;maxLength&quot;: 4096
+    },
+    &quot;service_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;expires_days&quot;: {
+      &quot;type&quot;: &quot;integer&quot;,
+      &quot;minimum&quot;: 1,
+      &quot;maximum&quot;: 365,
+      &quot;default&quot;: 365
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>201</td><td>Imported; response contains id, name, expiry and scope, never the key</td></tr>
+<tr><td>400</td><td>Invalid key, expiry or scope</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Platform administrator required</td></tr>
+<tr><td>409</td><td>Key already registered</td></tr>
+</tbody></table></div>
+<h2 id="workers">Workers</h2>
+<h3 id="get-api-workers">GET /api/workers</h3>
+<p>List worker identities, health and synchronization status</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-workers">POST /api/workers</h3>
+<p>Register a worker and issue its one-time node token</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;id&quot;: &quot;runtime-c&quot;,
+  &quot;url&quot;: &quot;https://runtime-c:8080&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [
+    &quot;id&quot;,
+    &quot;url&quot;
+  ],
+  &quot;properties&quot;: {
+    &quot;id&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;example&quot;: &quot;runtime-c&quot;
+    },
+    &quot;url&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;uri&quot;,
+      &quot;example&quot;: &quot;https://runtime-c:8080&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="put-api-workers-id">PUT /api/workers/{id}</h3>
+<p>Enable or disable a worker identity and lease renewal</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;enabled&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [
+    &quot;enabled&quot;
+  ],
+  &quot;properties&quot;: {
+    &quot;enabled&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="get-api-nodes">GET /api/nodes</h3>
+<p>Read company nodes</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h2 id="branding">Branding</h2>
+<h3 id="get-api-branding">GET /api/branding</h3>
+<p>Read portal branding</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="put-api-branding">PUT /api/branding</h3>
+<p>Update portal branding</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-branding">DELETE /api/branding</h3>
+<p>Reset branding to deployment defaults</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-branding-logo">POST /api/branding/logo</h3>
+<p>Upload a validated PNG/JPEG/GIF logo, up to 2 MiB</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>multipart/form-data</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [
+    &quot;image&quot;
+  ],
+  &quot;properties&quot;: {
+    &quot;image&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;format&quot;: &quot;binary&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h2 id="playground">Playground</h2>
+<h3 id="post-api-playground">POST /api/playground</h3>
+<p>Execute an AI Config through a healthy shared worker</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;model&quot;: &quot;YOUR_MODEL_ALIAS&quot;,
+  &quot;messages&quot;: [
+    {
+      &quot;role&quot;: &quot;user&quot;,
+      &quot;content&quot;: &quot;Explain a VPN in two sentences.&quot;
+    }
+  ],
+  &quot;variables&quot;: {},
+  &quot;stream&quot;: false
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;model&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;messages&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;
+      }
+    },
+    &quot;variables&quot;: {
+      &quot;type&quot;: &quot;object&quot;
+    },
+    &quot;stream&quot;: {
+      &quot;type&quot;: &quot;boolean&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h2 id="observability">Observability</h2>
+<h3 id="get-api-events">GET /api/events</h3>
+<p>Read company events</p>
+<p>Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Cursor-paginated events; total covers the full filtered window.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>from</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;integer&quot;}</code></td></tr>
+<tr><td>to</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;integer&quot;}</code></td></tr>
+<tr><td>service_id</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>pipeline</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>model</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>node</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>key_label</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>cache</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>trace_id</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>q</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>status</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>min_ms</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;number&quot;}</code></td></tr>
+<tr><td>type</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;, &quot;enum&quot;: [&quot;request&quot;, &quot;audit&quot;, &quot;all&quot;]}</code></td></tr>
+<tr><td>limit</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;integer&quot;, &quot;minimum&quot;: 1, &quot;maximum&quot;: 500, &quot;default&quot;: 50}</code></td></tr>
+<tr><td>cursor</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="get-api-analytics">GET /api/analytics</h3>
+<p>Read company analytics</p>
+<p>Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Full-window SQL aggregation, not limited to a list page. Includes p50/p95/p99, tokens, priced/unpriced counts, model breakdown and timeseries.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>from</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;integer&quot;}</code></td></tr>
+<tr><td>to</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;integer&quot;}</code></td></tr>
+<tr><td>service_id</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>pipeline</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>model</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>node</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>key_label</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>cache</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>trace_id</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>q</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>status</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+<tr><td>min_ms</td><td>query</td><td>False</td><td><code>{&quot;type&quot;: &quot;number&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h2 id="users-and-roles">Users and roles</h2>
+<h3 id="get-api-members">GET /api/members</h3>
+<p>Read company members</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="post-api-invitations">POST /api/invitations</h3>
+<p>Create a one-use company invitation</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;email&quot;: &quot;colleague@your-company.com&quot;,
+  &quot;role&quot;: &quot;user&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true,
+  &quot;properties&quot;: {
+    &quot;email&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;role&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="get-api-invitations">GET /api/invitations</h3>
+<p>List pending user invitations</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-members-id">DELETE /api/members/{id}</h3>
+<p>Remove membership and revoke serving credentials at worker sync</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role</td></tr>
+</tbody></table></div>
+<h3 id="get-api-service-access">GET /api/service-access</h3>
+<p>List member connection grants (Admin or Super Admin)</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>items of user_id, service_id, service_type and access</td></tr>
+<tr><td>403</td><td>Administrator required</td></tr>
+</tbody></table></div>
+<h3 id="put-api-service-access">PUT /api/service-access</h3>
+<p>Assign role and connection grants; only Super Admin manages Admins</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;required&quot;: [
+    &quot;user_id&quot;,
+    &quot;role&quot;,
+    &quot;grants&quot;
+  ],
+  &quot;properties&quot;: {
+    &quot;user_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;role&quot;: {
+      &quot;type&quot;: &quot;string&quot;,
+      &quot;enum&quot;: [
+        &quot;user&quot;,
+        &quot;admin&quot;,
+        &quot;developer&quot;,
+        &quot;viewer&quot;
+      ],
+      &quot;description&quot;: &quot;Use user or admin; developer/viewer retained for compatibility&quot;
+    },
+    &quot;grants&quot;: {
+      &quot;type&quot;: &quot;array&quot;,
+      &quot;items&quot;: {
+        &quot;type&quot;: &quot;object&quot;,
+        &quot;required&quot;: [
+          &quot;service_id&quot;,
+          &quot;service_type&quot;,
+          &quot;access&quot;
+        ],
+        &quot;properties&quot;: {
+          &quot;service_id&quot;: {
+            &quot;type&quot;: &quot;string&quot;
+          },
+          &quot;service_type&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;ai&quot;
+            ]
+          },
+          &quot;access&quot;: {
+            &quot;type&quot;: &quot;string&quot;,
+            &quot;enum&quot;: [
+              &quot;ro&quot;,
+              &quot;rw&quot;
+            ]
+          }
+        }
+      }
+    }
+  }
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Permissions updated and existing AI keys revoked</td></tr>
+<tr><td>403</td><td>Insufficient authority</td></tr>
+<tr><td>409</td><td>Super Admin is protected</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-invitations-id">DELETE /api/invitations/{id}</h3>
+<p>Revoke a pending invitation; Admin invitations require Super Admin</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Revoked</td></tr>
+<tr><td>403</td><td>Insufficient authority</td></tr>
+<tr><td>404</td><td>Invitation not found</td></tr>
+</tbody></table></div>
+<h3 id="post-api-invitations-accept">POST /api/invitations/accept</h3>
+<p>Accept an invitation for your authenticated account</p>
+<p>For an existing authenticated account. New users should use /api/auth/join.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;token&quot;: &quot;YOUR_INVITATION_TOKEN&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h2 id="migration">Migration</h2>
+<h3 id="get-api-migrations">GET /api/migrations</h3>
+<p>Read imported inventory mapping and blockers</p>
+<p>Company administrators only. Reports include captured source version mapping, unverified model catalog entries and connection setup requirements.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Migration reports</td></tr>
+<tr><td>403</td><td>Administrator required</td></tr>
+</tbody></table></div>
+<h2 id="licensing">Licensing</h2>
+<h3 id="get-api-license">GET /api/license</h3>
+<p>Read installed license, enforcement and expiry status</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>License status and verified claims; invalid or expired licenses return status invalid without blocking management</td></tr>
+<tr><td>401</td><td>Platform authentication required</td></tr>
+</tbody></table></div>
+<h2 id="platform">Platform</h2>
+<h3 id="get-api-deployment">GET /api/deployment</h3>
+<p>Read deployment mode and initialization status</p>
+<p>Authentication: public or special authentication flow.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h3 id="get-api-company">GET /api/company</h3>
+<p>Read company details and your permissions</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h3 id="put-api-company">PUT /api/company</h3>
+<p>Update company display name</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Your company&quot;
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+</tbody></table></div>
+<h2 id="platform-tokens">Platform tokens</h2>
+<h3 id="get-api-platform-tokens">GET /api/platform-tokens</h3>
+<p>List your Platform API automation tokens</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h3 id="post-api-platform-tokens">POST /api/platform-tokens</h3>
+<p>Create a personal automation token</p>
+<p>Requires a signed-in session. The secret is returned once. Tokens inherit your live role and grants; they cannot invoke the data plane.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Example:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;: &quot;Administration automation&quot;,
+  &quot;expires_days&quot;: 30
+}</code></pre>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;additionalProperties&quot;: true
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+<tr><td>400</td><td>Invalid input</td></tr>
+<tr><td>201</td><td>Created. Credentials or invitation secrets, when issued, are shown once.</td></tr>
+</tbody></table></div>
+<h3 id="delete-api-platform-tokens-id">DELETE /api/platform-tokens/{id}</h3>
+<p>Revoke one of your Platform API automation tokens</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Parameter</th><th>Location</th><th>Required</th><th>Schema</th></tr></thead><tbody>
+<tr><td>id</td><td>path</td><td>True</td><td><code>{&quot;type&quot;: &quot;string&quot;}</code></td></tr>
+</tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>401</td><td>Authentication required</td></tr>
+<tr><td>403</td><td>Insufficient role or connection grant</td></tr>
+</tbody></table></div>
+<h2 id="account-security">Account security</h2>
+<h3 id="get-api-auth-mfa">GET /api/auth/mfa</h3>
+<p>Read your MFA status</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-mfa-setup">POST /api/auth/mfa/setup</h3>
+<p>Start authenticator enrollment (10 minute expiry)</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;password&quot;
+  ]
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-mfa-enable">POST /api/auth/mfa/enable</h3>
+<p>Verify enrollment; return recovery codes once</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;password&quot;,
+    &quot;code&quot;
+  ]
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-mfa-disable">POST /api/auth/mfa/disable</h3>
+<p>Disable MFA after password and second-factor verification</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;recovery_code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;password&quot;
+  ]
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-mfa-recovery-codes">POST /api/auth/mfa/recovery-codes</h3>
+<p>Replace all recovery codes after reauthentication</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;recovery_code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;password&quot;
+  ]
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div>
+<h3 id="post-api-auth-mfa-reset">POST /api/auth/mfa/reset</h3>
+<p>Super Admin: reset another member MFA after own reauthentication</p>
+<p>Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in.</p>
+<p>Authentication: portal session or permitted Platform API token; see operation restrictions.</p>
+<p>Body: <code>application/json</code>.</p>
+<p>Request schema:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;type&quot;: &quot;object&quot;,
+  &quot;properties&quot;: {
+    &quot;password&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;recovery_code&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    },
+    &quot;user_id&quot;: {
+      &quot;type&quot;: &quot;string&quot;
+    }
+  },
+  &quot;required&quot;: [
+    &quot;password&quot;
+  ]
+}</code></pre>
+<div class="table-wrap"><table><thead><tr><th>Status</th><th>Meaning</th></tr></thead><tbody>
+<tr><td>200</td><td>Success</td></tr>
+<tr><td>400</td><td>Invalid or expired enrollment</td></tr>
+<tr><td>401</td><td>Password/factor verification failed</td></tr>
+<tr><td>403</td><td>Interactive session / role required</td></tr>
+<tr><td>409</td><td>MFA state conflict</td></tr>
+<tr><td>429</td><td>Verification attempts limited</td></tr>
+</tbody></table></div><footer>Prepared against the implemented Froth API. Confirm environment-specific settings and acceptance before production cutover. This is not an AWS deployment guide.</footer></main></div></body></html>

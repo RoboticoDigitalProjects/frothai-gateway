@@ -1,0 +1,36 @@
+meta {
+  name: Chat with approved prompt variables
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{FROTH_BASE_URL}}/chat/completions
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{FROTH_API_KEY}}
+}
+
+headers {
+  Content-Type: application/json
+}
+
+body:json {
+  {
+    "model": "{{FROTH_MODEL_ALIAS}}",
+    "messages": [
+      {
+        "role": "user",
+        "content": "Explain what a VPN is."
+      }
+    ],
+    "variables": {
+      "audience": "new office staff"
+    },
+    "max_tokens": 150,
+    "stream": false
+  }
+}

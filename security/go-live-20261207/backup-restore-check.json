@@ -1,0 +1,15 @@
+{
+  "backup": "/opt/froth-backups/froth-aws-recovery-20261207T082149Z.tgz",
+  "checksum_valid": true,
+  "isolated_restore": true,
+  "credentials_decrypt": true,
+  "encrypted_secret_count": 2,
+  "resource_counts": {
+    "migrations": 1,
+    "prompts": 21,
+    "guardrails": 10,
+    "pipelines": 30,
+    "providers": 16
+  },
+  "passed": true
+}

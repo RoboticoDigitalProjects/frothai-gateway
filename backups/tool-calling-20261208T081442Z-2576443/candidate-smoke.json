@@ -1,0 +1,22 @@
+{
+  "checks": [
+    {
+      "check": "control-plane candidate TLS readiness",
+      "passed": true
+    },
+    {
+      "check": "runtime-a candidate TLS readiness",
+      "passed": true
+    },
+    {
+      "check": "runtime-b candidate TLS readiness",
+      "passed": true
+    },
+    {
+      "check": "candidate isolated company signup and secure session cookie",
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "production_containers_changed": false
+}

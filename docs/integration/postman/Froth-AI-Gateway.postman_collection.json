@@ -1,0 +1,3193 @@
+{
+  "info": {
+    "name": "Froth AI Gateway \u2014 Contabo Developer Acceptance",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Live target https://frothaigw.placsoft.in. Public and read-only tests plus opt-in inference/administration. Never Run All against production with write flags enabled. Import the matching environment; keep secrets local. See README."
+  },
+  "item": [
+    {
+      "name": "01 Public checks \u2014 no credentials",
+      "item": [
+        {
+          "name": "Portal HTTPS",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Portal loads\",()=>pm.expect(pm.response.code).to.eql(200));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Deployment status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/deployment",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Unauthenticated models rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/v1/models",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Authentication required\", () => pm.expect(pm.response.code).to.eql(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Unauthenticated management rejected",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/providers",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Authentication required\", () => pm.expect(pm.response.code).to.eql(401));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 Inference \u2014 Portkey-compatible headers",
+      "description": "Requires an active/imported inference key. Known working config alias: ilmu-v3-1-test. CRM source config remains blocked.",
+      "item": [
+        {
+          "name": "List permitted model configs",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "x-portkey-api-key",
+                "value": "{{inference_key}}"
+              }
+            ],
+            "url": "{{base_url}}/v1/models",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Render existing prompt \u2014 no model call",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-portkey-api-key",
+                "value": "{{inference_key}}"
+              }
+            ],
+            "url": "{{base_url}}/v1/prompts/{{prompt_id}}/render",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{render_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"prompt_id\")) { console.warn(\"Skipped: set inference_key and prompt_id.\"); pm.execution.skipRequest(); }",
+                  "const variables=JSON.parse(pm.environment.get(\"prompt_variables\") || \"{}\");",
+                  "if (!variables || Array.isArray(variables) || typeof variables !== \"object\") throw new Error(\"prompt_variables must be a JSON object\");",
+                  "pm.variables.set(\"render_body\",JSON.stringify({variables}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "if(pm.response.code===200){const b=pm.response.json();pm.test(\"Portkey render envelope\",()=>pm.expect(b.data.messages).to.be.an(\"array\").that.is.not.empty);}",
+                  "// For manual render-then-chat, copy data.messages privately into rendered_messages. No prompt bodies are persisted automatically."
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "RAG chat \u2014 existing config ID header",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-portkey-api-key",
+                "value": "{{inference_key}}"
+              },
+              {
+                "key": "x-portkey-config-id",
+                "value": "{{config_id}}"
+              }
+            ],
+            "url": "{{base_url}}/v1/chat/completions",
+            "description": "Preserves caller-rendered prompt + KB context + last six role/content history entries + user question. max_tokens=80 may be superseded by config overrides. Provider calls require allow_model_calls=true. For manual render-then-chat paste data.messages into the private rendered_messages variable.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{rag_chat_body}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_model_calls\") !== \"true\") { console.warn(\"Skipped: set allow_model_calls=true to permit a provider call.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"config_id\")) { console.warn(\"Skipped: set inference_key and config_id.\"); pm.execution.skipRequest(); }",
+                  "const prefix=JSON.parse(pm.environment.get(\"rendered_messages\") || \"[]\");",
+                  "const history=JSON.parse(pm.environment.get(\"history\") || \"[]\");",
+                  "if (!Array.isArray(prefix) || !Array.isArray(history)) throw new Error(\"rendered_messages/history must be JSON arrays\");",
+                  "const question=pm.environment.get(\"question\") || \"Expand VPN in one sentence.\";",
+                  "const account=pm.environment.get(\"account_id\");",
+                  "const user=(pm.environment.get(\"duplicate_check\") === \"true\" && account) ? `Detect duplicate ticket for account_id ${account}\\nUser description: ${question}` : question;",
+                  "const messages=[...prefix,{role:\"system\",content:\"KB Relevant context:\\n\"+(pm.environment.get(\"rag_context\")||\"\")},...history.slice(-6),{role:\"user\",content:user}];",
+                  "pm.variables.set(\"rag_chat_body\",JSON.stringify({model:pm.environment.get(\"upstream_model\")||\"ilmu-v3.1\",temperature:0.2,max_tokens:80,stream:false,messages}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "if(pm.response.code===200){const b=pm.response.json();pm.test(\"Chat choices, usage and trace\",()=>{pm.expect(b.choices).to.be.an(\"array\").that.is.not.empty;pm.expect(b.usage).to.be.an(\"object\");pm.expect(b.frothai.trace_id).to.be.a(\"string\").that.is.not.empty;});pm.environment.set(\"last_trace_id\",b.frothai.trace_id);pm.environment.set(\"last_request_id\",b.frothai.request_id||\"\");}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Embeddings \u2014 separate config required",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-portkey-api-key",
+                "value": "{{inference_key}}"
+              },
+              {
+                "key": "x-portkey-config-id",
+                "value": "{{config_id}}"
+              }
+            ],
+            "url": "{{base_url}}/v1/embeddings",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"{{embedding_model}}\",\n  \"input\": \"Synthetic gateway embedding acceptance test.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_model_calls\") !== \"true\") { console.warn(\"Skipped: set allow_model_calls=true to permit a provider call.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"config_id\")) { console.warn(\"Skipped: set inference_key and config_id.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"embedding_config_id\")){console.warn(\"Skipped: configure a valid embedding config\");pm.execution.skipRequest();}",
+                  "pm.request.headers.upsert({key:\"x-portkey-config-id\",value:pm.environment.get(\"embedding_config_id\")});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "if(pm.response.code===200)pm.test(\"Embedding data\",()=>pm.expect(pm.response.json().data).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "Inference key cannot manage providers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/providers",
+            "description": "",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.request.headers.upsert({key:\"Authorization\",value:\"Bearer \"+pm.environment.get(\"inference_key\")});"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Management denied\",()=>pm.expect(pm.response.code).to.eql(403));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 Existing-key import \u2014 explicit opt-in",
+      "item": [
+        {
+          "name": "Import existing application key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/keys/import",
+            "description": "Admin/Super Admin only. Uses platform_token. Creates an independently expiring Froth credential. Never prints or returns the key. Existing/revoked keys return 409. Wait for worker sync after import. No automatic retries.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{import_key_name}}\",\n  \"api_key\": \"{{inference_key}}\",\n  \"service_id\": \"{{service_id}}\",\n  \"expires_days\": 365\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"service_id\"))throw new Error(\"Set inference_key and service_id before importing\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Key imported\",()=>pm.expect(pm.response.code).to.eql(201));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "02b Exact YTL Portkey examples \u2014 acceptance pending",
+      "item": [
+        {
+          "name": "YTL exact prompt render \u2014 pp-crm-search-f9bade",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "x-portkey-api-key",
+                "value": "{{inference_key}}"
+              }
+            ],
+            "url": "{{base_url}}/v1/prompts/pp-crm-search-f9bade/render",
+            "description": "Matches supplied source body. Current Froth render returns data.messages and does not apply or return top-level generation parameters. Confirm how the source helper consumes its render response; render does not invoke an LLM. Later chat parameters belong in chat/config.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"max_tokens\": 1000,\n  \"presence_penalty\": 0.2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get(\"inference_key\")){console.warn(\"Skipped: set an active imported inference_key\");pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "if(pm.response.code===200)pm.test(\"Rendered messages\",()=>pm.expect(pm.response.json().data.messages).to.be.an(\"array\"));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "YTL exact chat \u2014 Bearer + x-portkey-config",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{inference_key}}"
+              },
+              {
+                "key": "x-portkey-config",
+                "value": "pc-kb-que-2ad49a"
+              }
+            ],
+            "url": "{{base_url}}/v1/chat/completions",
+            "description": "Matches the supplied source request. pc-kb-que-2ad49a was enabled at revision 12 with caching explicitly disabled; its source cache metadata is retained. Source config selects upstream model; response content is model-generated.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"ILMU-text\",\n  \"messages\": [\n    {\n      \"role\": \"system\",\n      \"content\": \"You are a helpful assistant.\"\n    },\n    {\n      \"role\": \"user\",\n      \"content\": \"where is india\"\n    }\n  ],\n  \"temperature\": 0.7\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_model_calls\") !== \"true\") { console.warn(\"Skipped: set allow_model_calls=true to permit a provider call.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"config_id\")) { console.warn(\"Skipped: set inference_key and config_id.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));",
+                  "if(pm.response.code===200){const b=pm.response.json();pm.test(\"Chat choices, usage and trace\",()=>{pm.expect(b.choices).to.be.an(\"array\").that.is.not.empty;pm.expect(b.usage).to.be.an(\"object\");pm.expect(b.frothai.trace_id).to.be.a(\"string\").that.is.not.empty;});pm.environment.set(\"last_trace_id\",b.frothai.trace_id);pm.environment.set(\"last_request_id\",b.frothai.request_id||\"\");}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 Platform read-only catalog",
+      "item": [
+        {
+          "name": "GET /api/providers \u2014 List provider connections",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/providers",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/pipelines \u2014 List model configurations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/pipelines",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/prompts \u2014 List prompt templates",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/prompts",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/guardrails \u2014 List guardrails",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/guardrails",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/keys \u2014 List AI inference keys",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/keys",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/workers \u2014 List worker identities, health and synchronization status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/workers",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/branding \u2014 Read portal branding",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/branding",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/events \u2014 Read company events",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/events",
+            "description": "Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Cursor-paginated events; total covers the full filtered window. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/analytics \u2014 Read company analytics",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/analytics",
+            "description": "Queries persisted telemetry with role/service grants enforced. Maximum selected window is 366 days. Full-window SQL aggregation, not limited to a list page. Includes p50/p95/p99, tokens, priced/unpriced counts, model breakdown and timeseries. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/members \u2014 Read company members",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/members",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/nodes \u2014 Read company nodes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/nodes",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/invitations \u2014 List pending user invitations",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/invitations",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/migrations \u2014 Read imported inventory mapping and blockers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/migrations",
+            "description": "Company administrators only. Reports include captured source version mapping, unverified model catalog entries and connection setup requirements. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/license \u2014 Read installed license, enforcement and expiry status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/license",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/service-access \u2014 List member connection grants (Admin or Super Admin)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/service-access",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/me \u2014 Read your identity, role and connection permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/me",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/deployment \u2014 Read deployment mode and initialization status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/deployment",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/company \u2014 Read company details and your permissions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/company",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/plugins \u2014 List built-in AI guardrail check types",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/plugins",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 Platform writes \u2014 review and opt in",
+      "item": [
+        {
+          "name": "POST /api/providers \u2014 Create a provider connection",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/providers",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"OpenAI connection\",\n  \"vendor\": \"openai\",\n  \"adapter\": \"openai\",\n  \"base_url\": \"https://api.openai.com/v1\",\n  \"model\": \"YOUR_MODEL_ID\",\n  \"api_key\": \"YOUR_PROVIDER_KEY\",\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/providers/{{resource_id}} \u2014 Update a provider connection",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/providers/{{resource_id}}",
+            "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/providers/{{resource_id}} \u2014 Delete a provider connection",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/providers/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/pipelines \u2014 Create a model configuration",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/pipelines",
+            "description": " AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0\u20133), attempt_timeout_ms (100\u201360000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Assistant configuration\",\n  \"alias\": \"assistant\",\n  \"provider_id\": \"YOUR_CONNECTION_ID\",\n  \"enabled\": false,\n  \"strategy\": \"single\",\n  \"guardrail_ids\": [],\n  \"retry_attempts\": 0,\n  \"rpm\": 60,\n  \"cache_enabled\": false,\n  \"generation_defaults\": {\n    \"max_tokens\": 300,\n    \"temperature\": 0.2\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/pipelines/{{resource_id}} \u2014 Update a model configuration",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/pipelines/{{resource_id}}",
+            "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. AI config supports strategy single/loadbalance, targets [{provider_id,weight}], retry_attempts (0\u20133), attempt_timeout_ms (100\u201360000), generation_defaults (numeric generation parameters), and explicit prompt_version. See docs/AI-WORKFLOWS.md for execution and failure semantics. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/pipelines/{{resource_id}} \u2014 Delete a model configuration",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/pipelines/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/prompts \u2014 Create a prompt template",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/prompts",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helpful assistant\",\n  \"template\": \"You are a helpful assistant for {{team}}.\",\n  \"variables\": {\n    \"team\": \"Support\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/prompts/{{resource_id}} \u2014 Update a prompt template",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/prompts/{{resource_id}}",
+            "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Helpful assistant\",\n  \"template\": \"You are a helpful assistant for {{team}}.\",\n  \"variables\": {\n    \"team\": \"Support\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/prompts/{{resource_id}} \u2014 Delete a prompt template",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/prompts/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/guardrails \u2014 Create a guardrail",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/guardrails",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Block test phrase\",\n  \"plugin\": \"contains\",\n  \"pattern\": \"FROTH_BLOCK_TEST\",\n  \"stage\": \"input\",\n  \"action\": \"block\",\n  \"enabled\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/guardrails/{{resource_id}} \u2014 Update a guardrail",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/guardrails/{{resource_id}}",
+            "description": "Use the resource schema shown in the portal forms. Configuration references are validated in the company scope. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/guardrails/{{resource_id}} \u2014 Delete a guardrail",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/guardrails/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/keys \u2014 Create a AI inference key",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/keys",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Application key\",\n  \"service_id\": \"YOUR_CONNECTION_ID\",\n  \"expires_days\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/keys/{{resource_id}} \u2014 Revoke an AI inference key",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/keys/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/workers \u2014 Register a worker and issue its one-time node token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/workers",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"id\": \"runtime-c\",\n  \"url\": \"https://runtime-c:8080\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/workers/{{resource_id}} \u2014 Enable or disable a worker identity and lease renewal",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/workers/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"enabled\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/branding \u2014 Update portal branding",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/branding",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/branding \u2014 Reset branding to deployment defaults",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/branding",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/branding/logo \u2014 Upload a validated PNG/JPEG/GIF logo, up to 2 MiB",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/branding/logo",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/playground \u2014 Execute an AI Config through a healthy shared worker",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/playground",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"model\": \"YOUR_MODEL_ALIAS\",\n  \"messages\": [\n    {\n      \"role\": \"user\",\n      \"content\": \"Explain a VPN in two sentences.\"\n    }\n  ],\n  \"variables\": {},\n  \"stream\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_model_calls\") !== \"true\") { console.warn(\"Skipped: set allow_model_calls=true to permit a provider call.\"); pm.execution.skipRequest(); }",
+                  "if (!pm.environment.get(\"inference_key\") || !pm.environment.get(\"config_id\")) { console.warn(\"Skipped: set inference_key and config_id.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/invitations \u2014 Create a one-use company invitation",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/invitations",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"colleague@your-company.com\",\n  \"role\": \"user\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/members/{{resource_id}} \u2014 Remove membership and revoke serving credentials at worker sync",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/members/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/service-access \u2014 Assign role and connection grants; only Super Admin manages Admins",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/service-access",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/invitations/{{resource_id}} \u2014 Revoke a pending invitation; Admin invitations require Super Admin",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/invitations/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "PUT /api/company \u2014 Update company display name",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/company",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Your company\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_admin_writes\") !== \"true\") { console.warn(\"Skipped: administrative write requires allow_admin_writes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 Login, MFA and platform tokens \u2014 review and opt in",
+      "item": [
+        {
+          "name": "POST /api/auth/login \u2014 Sign in and obtain a portal session (JSON token and HttpOnly cookie)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/login",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{login_email}}\",\n  \"password\": \"{{login_password}}\",\n  \"code\": \"{{totp_code}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(pm.environment.get(\"allow_login\")!==\"true\"){console.warn(\"Skipped: set allow_login=true to sign in\");pm.execution.skipRequest();}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Login endpoint responds\",()=>pm.expect(pm.response.code).to.eql(200));",
+                  "if(pm.response.code===200){const b=pm.response.json();if(b.mfa_required){console.warn(\"MFA required: enter totp_code and resend. No session token issued.\");}else if(b.token){pm.environment.set(\"session_token\",b.token);}}"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/logout \u2014 Revoke portal session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base_url}}/api/auth/logout",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/join \u2014 Accept an invitation and establish a company session",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/join",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Your name\",\n  \"email\": \"invited@your-company.com\",\n  \"password\": \"YOUR_PASSWORD\",\n  \"token\": \"YOUR_INVITATION_TOKEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/platform-tokens \u2014 List your Platform API automation tokens",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/platform-tokens",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/platform-tokens \u2014 Create a personal automation token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/platform-tokens",
+            "description": "Requires a signed-in session. The secret is returned once. Tokens inherit your live role and grants; they cannot invoke the data plane. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Administration automation\",\n  \"expires_days\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "DELETE /api/platform-tokens/{{resource_id}} \u2014 Revoke one of your Platform API automation tokens",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/platform-tokens/{{resource_id}}",
+            "description": " Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }",
+                  "if(!pm.environment.get(\"resource_id\"))throw new Error(\"Set resource_id deliberately for this operation\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/invitations/accept \u2014 Accept an invitation for your authenticated account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/invitations/accept",
+            "description": "For an existing authenticated account. New users should use /api/auth/join. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"YOUR_INVITATION_TOKEN\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "GET /api/auth/mfa \u2014 Read your MFA status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/auth/mfa",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/mfa/setup \u2014 Start authenticator enrollment (10 minute expiry)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/mfa/setup",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/mfa/enable \u2014 Verify enrollment; return recovery codes once",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/mfa/enable",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/mfa/disable \u2014 Disable MFA after password and second-factor verification",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/mfa/disable",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/mfa/recovery-codes \u2014 Replace all recovery codes after reauthentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/mfa/recovery-codes",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        },
+        {
+          "name": "POST /api/auth/mfa/reset \u2014 Super Admin: reset another member MFA after own reauthentication",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/auth/mfa/reset",
+            "description": "Interactive portal session required. Automation tokens and AI keys cannot access MFA settings. No passwords, codes or seeds are written to audit events. Mutations revoke other browser sessions; member reset revokes all target browser sessions. MFA is per-user and opt-in. Request examples are templates: replace IDs, placeholders and required fields using the Admin API schema before sending. No inferred safe values for destructive operations.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{session_token}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get(\"allow_credential_changes\") !== \"true\") { console.warn(\"Skipped: credential change requires allow_credential_changes=true.\"); pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 Correlate the last chat trace",
+      "item": [
+        {
+          "name": "Find persisted request trace",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/events?type=request&trace_id={{last_trace_id}}&limit=1",
+            "description": "Worker telemetry is asynchronous. Wait a few seconds before sending; do not repeat chat to poll logs. Uses platform_token.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{platform_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if(!pm.environment.get(\"last_trace_id\"))throw new Error(\"Run a successful chat first\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP success\", () => pm.expect(pm.response.code).to.be.within(200,299));"
+                ]
+              }
+            }
+          ],
+          "protocolProfileBehavior": {
+            "followRedirects": false
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const origin=pm.environment.get(\"base_url\") || \"\";",
+          "if (!origin.startsWith(\"https://\") || origin.length<=8 || /[/?#@]/.test(origin.slice(8))) throw new Error(\"base_url must be an HTTPS origin without a trailing slash or /v1\");"
+        ]
+      }
+    }
+  ]
+}

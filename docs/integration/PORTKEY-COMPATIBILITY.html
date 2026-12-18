@@ -1,0 +1,100 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Froth AI Gateway — YTL Developer Integration Guide</title><style>
+    :root{font-family:Arial,Helvetica,sans-serif;color:#172b46;background:#f3f6fa;font-size:16px;line-height:1.65}
+    *{box-sizing:border-box}body{margin:0}header{background:#10203b;color:#fff;padding:25px 5vw;border-bottom:5px solid #4e82cc}header strong{font-size:22px;letter-spacing:.2px}header p{color:#d7e5f8;margin:5px 0}
+    .layout{display:grid;grid-template-columns:270px minmax(0,1060px);gap:30px;margin:30px auto;padding:0 25px;max-width:1430px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;background:#fff;padding:20px;border:1px solid #cbd5e2;border-radius:10px}nav strong{display:block;margin-bottom:15px}nav a{display:block;padding:8px 0;line-height:1.4;font-size:14px}main{background:white;border:1px solid #cbd5e2;border-radius:10px;padding:36px 42px;min-width:0}
+    h1{font-size:32px;line-height:1.2;letter-spacing:-.6px}h2{font-size:25px;border-top:2px solid #d4dfed;padding-top:30px;margin-top:45px;line-height:1.35;scroll-margin-top:20px}h3{font-size:20px;color:#214c80;margin-top:28px}h4{font-size:17px}p{margin:14px 0}a{color:#1856a1;text-decoration:underline;text-underline-offset:3px}strong{color:inherit}li{margin:9px 0}
+    code{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;background:#edf2fa;color:#143961;padding:2px 5px;border-radius:4px;font-size:.88em;overflow-wrap:anywhere}.code-label{background:#dde7f4;padding:6px 14px;color:#214164;font-size:12px;letter-spacing:1px;text-transform:uppercase;border-radius:7px 7px 0 0;margin-top:20px}pre{margin:0 0 22px;background:#10203b;color:#f0f5ff;overflow:auto;padding:20px;border-radius:0 0 7px 7px;font-size:13px;line-height:1.55}pre code{color:inherit;background:none;padding:0;font-size:inherit;overflow-wrap:normal;white-space:pre}.table-wrap{overflow-x:auto;margin:22px 0}table{border-collapse:collapse;width:100%;font-size:14px}th{text-align:left;background:#e9eff7;color:#183a63;border:1px solid #bccbde;padding:12px}td{border:1px solid #cbd5e2;padding:12px;vertical-align:top}tbody tr:nth-child(even){background:#f7f9fc}footer{border-top:1px solid #cbd5e2;padding-top:22px;margin-top:40px;color:#4d617c;font-size:13px}.note{border-left:4px solid #4e82cc;padding:12px 18px;background:#edf3fc}
+    @media(max-width:980px){.layout{display:block;padding:0 15px}nav{position:static;max-height:none;margin-bottom:20px}main{padding:22px}h1{font-size:27px}}
+    @media print{body{background:white;font-size:10pt}.layout{display:block;padding:0;margin:0}nav{display:none}header{background:white;color:#10203b;padding:0 0 15px}header p{color:#314b6c}main{border:0;padding:0}h2{break-before:page;margin-top:0}h3,th{break-after:avoid}pre{white-space:pre-wrap;background:#f1f4f9;color:#10203b;border:1px solid #cbd5e2;font-size:8pt}pre code{white-space:pre-wrap;overflow-wrap:anywhere}a{color:#143961}.table-wrap{overflow:visible}tr{break-inside:avoid}}
+    </style></head><body><header><strong>FROTH AI GATEWAY</strong><p>YTL developer integration · Portkey migration · 4 December 2026</p></header><div class="layout"><nav aria-label="Guide contents"><strong>Developer guide</strong><a href="#1-what-changes-in-your-application">1. What changes in your application</a><a href="#2-inference-and-render-endpoint-catalog">2. Inference and render endpoint catalog</a><a href="#3-prompt-render-api">3. Prompt Render API</a><a href="#4-chat-completions-api-retain-your-config-id">4. Chat Completions API — retain your config ID</a><a href="#5-preserve-existing-application-keys">5. Preserve existing application keys</a><a href="#6-all-management-integration-endpoints">6. All management integration endpoints</a><a href="#7-compatibility-limits-and-acceptance">7. Compatibility limits and acceptance</a><a href="#8-verification-evidence">8. Verification evidence</a></nav><main><p class="note">For application integration. Obtain the approved host, alias and inference key from the gateway team. No deployment credentials are included.</p><h1 id="froth-ai-gateway-portkey-application-compatibility">Froth AI Gateway — Portkey application compatibility</h1>
+<p>Developer and Contabo update manual · 4 December 2026</p>
+<h2 id="1-what-changes-in-your-application">1. What changes in your application</h2>
+<p>Target public base: <code>https://frothaigw.placsoft.in/v1</code>.</p>
+<p>After installing and accepting this update, registering the existing application keys, and validating imported config/prompt IDs, the supplied YTL integration can keep its headers and request bodies. Change every Portkey inference/render base URL to the Froth base above. This includes the URL inside <code>render_portkey_prompt</code>, if it is separate or hardcoded. No change to application message construction is required for the demonstrated text RAG flow.</p>
+<p>This is a tested compatibility subset for that flow, not a claim that every Portkey API or SDK method is implemented. The live Contabo service has NOT been updated by preparing this package. Do not change production application URLs before the acceptance checks below pass.</p>
+<h2 id="2-inference-and-render-endpoint-catalog">2. Inference and render endpoint catalog</h2>
+<div class="table-wrap"><table><thead><tr><th>Method</th><th>Public URL</th><th>Authentication</th><th>Purpose</th></tr></thead><tbody>
+<tr><td>GET</td><td><code>https://frothaigw.placsoft.in/v1/models</code></td><td>Existing imported key in <code>x-portkey-api-key</code>, or Froth Bearer inference key</td><td>Enabled permitted config aliases</td></tr>
+<tr><td>POST</td><td><code>https://frothaigw.placsoft.in/v1/prompts/{prompt_id}/render</code></td><td>Same inference authentication</td><td>Render text messages, no LLM invocation</td></tr>
+<tr><td>POST</td><td><code>https://frothaigw.placsoft.in/v1/chat/completions</code></td><td>Same inference authentication</td><td>Text chat with usage and Froth receipt</td></tr>
+<tr><td>POST</td><td><code>https://frothaigw.placsoft.in/v1/embeddings</code></td><td>Same inference authentication</td><td>Compatible embedding provider through a selected config</td></tr>
+</tbody></table></div>
+<p><code>{prompt_id}</code> may be an imported Portkey prompt source ID or its Froth record ID. Chat/embedding config headers may contain the imported Portkey config source ID, Froth config ID or alias. Resolution stays within the authenticated company&#x27;s data and fails if missing or ambiguous. Imported resources remain subject to their enabled state, credentials, migration blockers and inference-key scope.</p>
+<h2 id="3-prompt-render-api">3. Prompt Render API</h2>
+<div class="code-label">bash</div><pre><code>curl --request POST \
+  &#x27;https://frothaigw.placsoft.in/v1/prompts/YOUR_EXISTING_PROMPT_ID/render&#x27; \
+  --header &#x27;x-portkey-api-key: YOUR_EXISTING_APPLICATION_KEY&#x27; \
+  --header &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{&quot;variables&quot;:{&quot;team&quot;:&quot;YTL&quot;}}&#x27;</code></pre>
+<p>Illustrative response for a template <code>You assist {{team}}.</code>:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;data&quot;: {
+    &quot;messages&quot;: [
+      {&quot;role&quot;:&quot;system&quot;,&quot;content&quot;:&quot;You assist YTL.&quot;}
+    ]
+  }
+}</code></pre>
+<p>Read <code>response.json()[&quot;data&quot;][&quot;messages&quot;]</code> and add context/history/question exactly as in your existing helper. This endpoint returns rendered messages only; it does not reproduce every Portkey prompt-detail field or source generation parameter. Confirm your existing helper reads messages from this envelope. If it expects other fields, capture its exact contract before cutover.</p>
+<p>Variables merge over template defaults. Unresolved variables return 400. Optional body <code>version</code> must be a positive numeric Froth prompt version; omitted means the current imported version. Portkey version UUIDs/labels and version selectors embedded in IDs are not implemented. Compare the current imported prompt with the source&#x27;s published prompt before switching; latest imported and published source versions must not be assumed equal.</p>
+<p>Render does not invoke the model or consume model tokens. A service-scoped key can render only a prompt owned by that connection or referenced by one of its enabled configs. Company-wide inference keys can render company prompts.</p>
+<h2 id="4-chat-completions-api-retain-your-config-id">4. Chat Completions API — retain your config ID</h2>
+<div class="code-label">bash</div><pre><code>curl --request POST \
+  &#x27;https://frothaigw.placsoft.in/v1/chat/completions&#x27; \
+  --header &#x27;x-portkey-api-key: YOUR_EXISTING_APPLICATION_KEY&#x27; \
+  --header &#x27;x-portkey-config-id: YOUR_EXISTING_PORTKEY_CONFIG_ID&#x27; \
+  --header &#x27;Content-Type: application/json&#x27; \
+  --data &#x27;{
+    &quot;model&quot;:&quot;ilmu-v3.1&quot;,
+    &quot;temperature&quot;:0.2,
+    &quot;stream&quot;:false,
+    &quot;messages&quot;:[
+      {&quot;role&quot;:&quot;system&quot;,&quot;content&quot;:&quot;YOUR_ALREADY_RENDERED_PROMPT&quot;},
+      {&quot;role&quot;:&quot;system&quot;,&quot;content&quot;:&quot;KB Relevant context:\nVPN password reset is available in the employee portal.&quot;},
+      {&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;How do I reset my VPN password?&quot;}
+    ]
+  }&#x27;</code></pre>
+<p>The config header selects the imported Froth config; its connection selects the actual upstream model, host and secret. The original body <code>model</code> can remain unchanged. The config&#x27;s generation overrides still take precedence. Do not send the ILMU/provider key in your application call.</p>
+<p>Also accepted: <code>x-portkey-config: YOUR_CONFIG_ID</code>. Conflicting config headers fail with 400. Inline JSON configs and per-call arbitrary provider/custom-host/credential overrides are not supported. A legacy <code>x-portkey-api-key</code> authenticates inference only, never management. When it is present, it takes precedence over Authorization for inference; an invalid legacy key never falls back to another credential.</p>
+<p><strong>Prompt behavior:</strong> a request with either legacy config header uses caller-supplied messages, as your original application does. Froth does not prepend the config&#x27;s attached prompt on that path. A native request without those headers uses the existing Froth behavior: select a config using <code>model</code> (ID or alias), render its pinned attached prompt with <code>variables</code>, then prepend it. Choose one flow deliberately. The compatibility marker is internal, stripped before the provider call and cannot be trusted from a public request body.</p>
+<p>Successful chat responses preserve the OpenAI-compatible <code>choices</code> and <code>usage</code> structure, with Froth evidence in <code>frothai</code>. Typical fields:</p>
+<div class="code-label">json</div><pre><code>{
+  &quot;choices&quot;:[{&quot;message&quot;:{&quot;role&quot;:&quot;assistant&quot;,&quot;content&quot;:&quot;Use the employee portal to reset your VPN password.&quot;}}],
+  &quot;usage&quot;:{&quot;prompt_tokens&quot;:100,&quot;completion_tokens&quot;:20},
+  &quot;frothai&quot;:{&quot;trace_id&quot;:&quot;TRACE_ID&quot;,&quot;request_id&quot;:&quot;REQUEST_ID&quot;,&quot;node&quot;:&quot;runtime-a&quot;}
+}</code></pre>
+<p>This is illustrative: IDs, counts, timing, choices and provider-specific fields vary. Capture the returned trace ID and use Request logs to inspect worker spans, guard decisions and usage. Costs require configured pricing; unpriced requests are not free requests.</p>
+<h2 id="5-preserve-existing-application-keys">5. Preserve existing application keys</h2>
+<p>An Admin or Super Admin registers each existing application key once through:</p>
+<div class="code-label">http</div><pre><code>POST /api/keys/import
+Authorization: Bearer YOUR_PLATFORM_TOKEN
+Content-Type: application/json</code></pre>
+<div class="code-label">json</div><pre><code>{
+  &quot;name&quot;:&quot;YTL RAG production application&quot;,
+  &quot;api_key&quot;:&quot;ENTER_THE_EXISTING_PORTKEY_APPLICATION_KEY_PRIVATELY&quot;,
+  &quot;service_id&quot;:&quot;YOUR_ILMU_CONNECTION_ID&quot;,
+  &quot;expires_days&quot;:365
+}</code></pre>
+<p>Use a private request body file or a client secret variable, not a shared collection, chat, shell argument or committed example. Keep any private file mode 600 and remove it after import. Do not enable request-body logging around this endpoint. The server stores only the SHA-256 key digest. The response contains the ID, name, expiry and scope, never the submitted key. Normal Users cannot import keys.</p>
+<p>Omitting <code>service_id</code> issues a company-wide inference key; use the intended connection scope where possible. Expiry is 1–365 days and defaults to 365. This import creates an independent Froth credential: Portkey expiry, revocation and usage do not synchronize automatically. Revoking in Portkey does not revoke Froth. Revoke in Froth using <code>DELETE /api/keys/{id}</code> and allow worker sync to propagate. Existing and revoked digests cannot be reimported through this endpoint. Ordinary <code>GET /api/keys</code> displays usage/revocation information; its legacy prefix display is cosmetic and does not expose the key.</p>
+<p>Workers receive only token digests and configuration through the existing encrypted snapshot mechanism; they keep proxying requests directly. There is no Portkey dependency at request time. No additional proxy/container is required.</p>
+<h2 id="6-all-management-integration-endpoints">6. All management integration endpoints</h2>
+<p>See the complete <a href="API-CATALOG.html">Platform API catalog</a>, <a href="GUIDE.html">main developer manual</a>, and <code>platform-openapi.json</code>. The catalog groups every documented method with request schema/examples, parameters and statuses. In the live portal, use the authenticated Admin API explorer; machine-readable contract: <code>GET /api/openapi.json</code>.</p>
+<p>Management origin is <code>https://frothaigw.placsoft.in</code>, without <code>/v1</code>. Use a portal session or personal Platform API token, not an inference key. Tokens inherit the owner&#x27;s current role/grants. Token issuance and MFA operations require a signed-in session. MFA enrollment/login and role restrictions remain enforced; compatibility headers do not bypass them.</p>
+<h2 id="7-compatibility-limits-and-acceptance">7. Compatibility limits and acceptance</h2>
+<p>Covered by this update: inference header authentication with registered keys; imported source ID resolution; text prompt render envelope; chat/embedding config selection; caller-rendered prompt ordering; existing usage/traces and scope enforcement.</p>
+<p>Not claimed as Portkey parity: prompt completions endpoint, Responses API, native messages API, tools, multimodal payloads, live token streaming, arbitrary metadata/forward headers, feedback APIs, inline configs, dynamic provider credentials, semantic guardrail equivalence, version labels/UUIDs, or all SDK control-plane calls. Streaming remains Froth&#x27;s validated buffered SSE mode. Retry eligibility/backoff still differs from Portkey. Exact prompt rendering syntax and guard behavior must be tested on your actual templates.</p>
+<p>Before replacing the production URL:</p>
+<ol>
+<li>Confirm the correct imported source IDs appear in <code>GET /api/migrations</code>, configs and prompts; no unresolved blockers.</li>
+<li>Validate ILMU connection credentials, model, 0.2 temperature override, input/output guards and retry policy.</li>
+<li>Compare rendered prompt messages against the source, including version, roles, variable defaults and order.</li>
+<li>Import one approved existing application key and wait for both workers to synchronize.</li>
+<li>Run the actual unmodified application function with only its render/chat base URLs changed. Confirm no duplicate prompt, same RAG context/history and correct duplicate-ticket input.</li>
+<li>Exercise invalid keys, wrong service scope, missing variables, guard blocks, provider error/timeout and both workers. Compare complete prompts and generation parameters before latency comparisons.</li>
+<li>Confirm usage/trace data and key revocation. Get developer sign-off before moving remaining applications.</li>
+</ol>
+<p>The exact <code>render_portkey_prompt</code> implementation was not supplied. Its response parsing and any hardcoded Portkey URLs are therefore an explicit final acceptance item. A universal URL-only guarantee cannot be made for unknown application/API behavior.</p>
+<h2 id="8-verification-evidence">8. Verification evidence</h2>
+<p>The local Go suite and race checks passed after adding this compatibility layer. Tests exercise legacy inference authentication, management isolation, config source-ID mapping and scope, ambiguous/missing IDs, prompt rendering/variables/envelope, key-import validation, and render-then-chat over the real HTTP handler with a mock upstream. The latter verifies no provider call during render, exactly one during chat, correct upstream model, no duplicated prompt, and usage/trace output.</p>
+<p>No paid model calls or changes to live Contabo were performed. Database insertion for key import requires a deployment acceptance test; its authorization/input validation is covered locally. See the Contabo update instructions shipped with the package for backup and rollback.</p>
+<p>Reference contract: <a href="https://github.com/Portkey-AI/portkey-cookbook/blob/main/ai-gateway/how-to-use-openai-sdk-with-portkey-prompt-templates.md">Portkey&#x27;s official prompt-render integration example</a>. Froth&#x27;s supported subset is described above rather than implying every Portkey response field is reproduced.</p><footer>Prepared against the implemented Froth API. Confirm environment-specific settings and acceptance before production cutover. This is not an AWS deployment guide.</footer></main></div></body></html>

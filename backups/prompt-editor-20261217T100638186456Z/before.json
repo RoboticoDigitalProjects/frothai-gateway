@@ -1,0 +1,28 @@
+{
+  "root": "/opt/froth-deploy/frothai-gateway",
+  "project": "frothai-prod",
+  "files": [
+    "/opt/froth-deploy/frothai-gateway/compose.yaml",
+    "/opt/froth-deploy/frothai-gateway/compose.license.yaml",
+    "/opt/froth-deploy/frothai-gateway/deploy/aws-production/compose.production.yaml",
+    "/opt/froth-deploy/frothai-gateway/backups/runtime-release-20261217T081407508700Z-1723432/release.yaml"
+  ],
+  "containers": {
+    "control-plane": {
+      "id": "c1bdfff52a19784f52683c42404c2bd8fe68dc7fd7acc537f81ea2e055ef9f96",
+      "image": "sha256:bc6a1413e34ae1275988b88905d71c2c5472d1a2c3a4ce8d4e22e45df90aa1c7"
+    },
+    "runtime-a": {
+      "id": "725fd368bcfecf3cf8d36315918acac47278b9590dac90069ccae00a8dd52a83",
+      "image": "sha256:bc6a1413e34ae1275988b88905d71c2c5472d1a2c3a4ce8d4e22e45df90aa1c7"
+    },
+    "runtime-b": {
+      "id": "76d497429f5a6b1926139177818f221e94abb3faf493e9f6682b6ab016cc9648",
+      "image": "sha256:bc6a1413e34ae1275988b88905d71c2c5472d1a2c3a4ce8d4e22e45df90aa1c7"
+    },
+    "database": {
+      "id": "bc81dddf8c79ef54d39aa9011141b27d5f099ac049b46c72aa2632a4ce019790",
+      "image": "sha256:d61712758cfed9535a29dc21c1997d3561580271a8752aed60e008e38df66273"
+    }
+  }
+}

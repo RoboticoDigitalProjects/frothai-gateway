@@ -1,0 +1,188 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Froth AI Gateway — AWS production installation</title><style>*{box-sizing:border-box}body{margin:0;background:#edf2f8;color:#15283f;font:16px/1.65 system-ui,sans-serif}header{padding:32px 5vw;background:#11223c;color:white;border-bottom:5px solid #5294ec}header strong{font-size:26px}header p{margin:4px 0;color:#dae7fa}.layout{max-width:1500px;margin:30px auto;display:grid;grid-template-columns:270px minmax(0,1fr);gap:28px;padding:0 25px}nav{position:sticky;top:20px;align-self:start;max-height:90vh;overflow:auto;background:#fff;border:1px solid #c1cee0;padding:20px;border-radius:12px}nav a{display:block;margin:12px 0;font-size:14px;line-height:1.4}main{background:white;padding:35px 42px;border:1px solid #c1cee0;border-radius:12px;min-width:0}a{color:#1459a2}h1{font-size:32px;line-height:1.2}h2{font-size:25px;line-height:1.3;border-top:2px solid #dce6f2;padding-top:28px;margin-top:42px;scroll-margin-top:20px}h3{color:#1a4f87}code{font:0.88em ui-monospace,monospace;background:#eaf0f8;color:#183d69;padding:2px 5px;border-radius:3px;overflow-wrap:anywhere}pre{background:#12233b;color:#f4f8ff;padding:20px;overflow:auto;border-radius:0 0 8px 8px;margin:0 0 25px;font-size:13px;line-height:1.6}pre code{background:none;color:inherit;padding:0;white-space:pre}.code-label{font-size:12px;text-transform:uppercase;letter-spacing:1px;background:#dde8f5;padding:6px 15px;border-radius:8px 8px 0 0;margin-top:20px}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:14px;margin:20px 0}th,td{padding:12px;border:1px solid #bdcce0;text-align:left;vertical-align:top}th{background:#e6eef9}tr:nth-child(even){background:#f5f8fc}li{margin:9px 0}@media(max-width:1000px){.layout{display:block;padding:0 12px}nav{position:static;max-height:none;margin-bottom:20px}main{padding:22px}}@media print{nav,header{display:none}.layout{display:block;margin:0;padding:0}main{border:0;padding:0}h2{break-before:page}pre{background:#f0f4f8;color:#12233b;white-space:pre-wrap}pre code{white-space:pre-wrap}tr{break-inside:avoid}}</style><header><strong>FROTH AI GATEWAY</strong><p>AWS production · Contabo promotion · 5 December 2026</p></header><div class="layout"><nav aria-label="Contents"><a href="#1-use-this-release-not-the-old-aws-snapshot">1. Use this release, not the old AWS snapshot</a><a href="#2-architecture">2. Architecture</a><a href="#3-before-you-begin">3. Before you begin</a><a href="#4-export-live-contabo-data">4. Export live Contabo data</a><a href="#5-upload-to-ec2">5. Upload to EC2</a><a href="#6-install-prerequisites-and-restore">6. Install prerequisites and restore</a><a href="#7-private-readiness-and-backup">7. Private readiness and backup</a><a href="#8-publish-the-hostname-with-caddy">8. Publish the hostname with Caddy</a><a href="#9-acceptance-before-switching-applications">9. Acceptance before switching applications</a><a href="#10-operations-failure-recovery-and-rollback">10. Operations, failure recovery and rollback</a><a href="#11-included-operator-developer-material">11. Included operator/developer material</a></nav><main><h1 id="froth-ai-gateway-aws-production-installation">Froth AI Gateway — AWS production installation</h1>
+<p>Release 2026-12-05 · Ubuntu 24.04 LTS · manual installation · promote Contabo preproduction</p>
+<h2 id="1-use-this-release-not-the-old-aws-snapshot">1. Use this release, not the old AWS snapshot</h2>
+<p>Your environments are now: <strong>Mac = development; Contabo = preproduction; AWS = production.</strong> Keep Contabo running. The older AWS package contains an older Mac snapshot; do not install or restore its environment/data into production.</p>
+<p>This release separates application files from confidential migration data:</p>
+<div class="table-wrap"><table><thead><tr><th>Artifact</th><th>Purpose</th><th>Handling</th></tr></thead><tbody>
+<tr><td><code>frothai-aws-production-20261205.tgz</code> and <code>.sha256</code></td><td>Installer, source, configuration template, manual and tests</td><td>Contains no application database, provider keys, license or private certificates</td></tr>
+<tr><td><code>froth-contabo-production-state-TIMESTAMP.tgz</code> and <code>.sha256</code></td><td>Export made from the running Contabo system</td><td><strong>Private:</strong> contains the database, decryption key, license, uploaded branding and, by default, exact running images</td></tr>
+</tbody></table></div>
+<p>The default installation loads the exact running Contabo gateway/database images. It does not silently replace them with the newer local frontend. The release source supports a native rebuild if EC2 has a different CPU architecture; that becomes a new release candidate and must repeat preproduction acceptance before application cutover. A host source-file fingerprint in the export is informational; the promoted Docker image IDs identify the actual running artifacts.</p>
+<p>The install is for an <strong>empty production deployment</strong>. It refuses an existing environment file, existing production project/volumes or a database containing tables. It never deletes a database to make a restore succeed.</p>
+<h2 id="2-architecture">2. Architecture</h2>
+<div class="code-label">text</div><pre><code>Applications / browser
+          |
+    HTTPS :443
+          |
+  Caddy on Ubuntu host
+       /        \
+ /v1/*          Portal and /api/*
+ round robin          |
+ Worker A        Control plane / Admin API
+ Worker B             |
+       \---------- PostgreSQL</code></pre>
+<p>Four core containers: <code>database</code>, <code>control-plane</code>, <code>runtime-a</code>, <code>runtime-b</code>. No NGINX. Caddy is a host service, handles public TLS, and balances inference across the two Go workers. Worker requests retain their <code>/v1</code> path. Internal HTTPS readiness checks remove unhealthy workers from rotation. No automatic POST replay is configured.</p>
+<div class="table-wrap"><table><thead><tr><th>Component</th><th>Host binding</th><th>Internet exposure</th></tr></thead><tbody>
+<tr><td>Caddy</td><td>TCP 80/443; optional UDP 443</td><td>Public ingress only</td></tr>
+<tr><td>Control plane</td><td><code>127.0.0.1:8334</code> HTTPS</td><td>Via Caddy only</td></tr>
+<tr><td>Worker A</td><td><code>127.0.0.1:8134</code> HTTPS</td><td>Via Caddy only</td></tr>
+<tr><td>Worker B</td><td><code>127.0.0.1:8144</code> HTTPS</td><td>Via Caddy only</td></tr>
+<tr><td>PostgreSQL</td><td>Docker network, 5432</td><td>No host binding</td></tr>
+</tbody></table></div>
+<p>Two workers on one VM tolerate a worker process failure; this is <strong>not VM-level HA</strong>. Host, database or availability-zone failure still affects the entire installation. A later multi-VM design needs redundant ingress and database failover/backups, not only additional workers.</p>
+<h2 id="3-before-you-begin">3. Before you begin</h2>
+<p>Ask AWS infrastructure to confirm:</p>
+<ul>
+<li>Ubuntu 24.04 EC2, working SSM shell, sudo/root access, correct UTC time and sufficient disk. Allow space for compressed export, extracted images, loaded Docker images, live DB and backups; exports can be several GB. Inspect free space with <code>df -h</code>.</li>
+<li>EC2 architecture using <code>uname -m</code>. Contabo exports are usually AMD64; compare with the export manifest. Do not force an incompatible image to run.</li>
+<li>A stable public/Elastic IP or an approved ingress path. The instance&#x27;s <code>10.3.0.60</code> address is private; public DNS cannot route Internet clients to it directly.</li>
+<li>An approved production DNS name; examples below use <strong>frothaigw.com</strong>. Verify ownership, A record and any AAAA record. Do not retain a stale IPv6 record.</li>
+<li>Security group allows TCP 80 and 443 for the intended audience. Do not open 5432, 8334, 8134 or 8144. SSH is not required when using SSM. Optional HTTP/3 needs UDP 443.</li>
+<li>Outbound access for Docker/Caddy packages, container images, certificate issuance and your model providers. Verify EC2 can reach ILMU and any private/self-hosted models; Contabo connectivity does not prove AWS connectivity.</li>
+<li>Docker network <code>172.29.60.0/24</code> does not overlap the VPC, VPN or another Docker network. If it overlaps, export <code>FROTH_SUBNET</code>, <code>FROTH_GATEWAY</code> and <code>FROTH_TRUSTED_PROXY_CIDRS</code> consistently in the EC2 shell <strong>before installation</strong>. The installer persists them in <code>.env</code> for subsequent operations. Defaults trust only this host bridge and loopback.</li>
+</ul>
+<p>Official references: <a href="https://docs.docker.com/engine/install/ubuntu/">Docker on Ubuntu</a>, <a href="https://caddyserver.com/docs/install">Caddy installation</a>, <a href="https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-instance-addressing.html">EC2 public/private addressing</a>.</p>
+<h2 id="4-export-live-contabo-data">4. Export live Contabo data</h2>
+<p>On your Mac, extract this source release into a new folder. Copy <strong>only the exporter</strong> to Contabo first. Run these from the extracted <code>frothai-gateway</code> folder:</p>
+<div class="code-label">bash</div><pre><code>scp scripts/export-contabo-production-state.py root@46.250.228.210:/root/export-contabo-production-state.py</code></pre>
+<p>On Contabo, as root:</p>
+<div class="code-label">bash</div><pre><code>python3 /root/export-contabo-production-state.py \
+  --deployment /opt/froth-deploy/frothai-gateway \
+  --output-dir /opt/froth-exports</code></pre>
+<p>Pause administrative edits and branding uploads during export. Inference can continue. The exporter takes a transactionally consistent PostgreSQL snapshot and checks all four containers are healthy. Branding files are copied separately, so avoid changing branding until export finishes. It does not stop or alter Contabo services. Images are included by default; do not use <code>--without-images</code> unless you explicitly intend to rebuild and revalidate.</p>
+<p>It prints the exact timestamped archive name. Back on the Mac, substitute that name:</p>
+<div class="code-label">bash</div><pre><code>mkdir -p ~/froth-aws-transfer
+chmod 700 ~/froth-aws-transfer
+scp root@46.250.228.210:/opt/froth-exports/froth-contabo-production-state-TIMESTAMP.tgz ~/froth-aws-transfer/
+scp root@46.250.228.210:/opt/froth-exports/froth-contabo-production-state-TIMESTAMP.tgz.sha256 ~/froth-aws-transfer/
+cd ~/froth-aws-transfer
+shasum -a 256 -c froth-contabo-production-state-TIMESTAMP.tgz.sha256</code></pre>
+<p>The private export contains enough information to decrypt provider credentials. Transfer it only through your approved private channel. Do not email it, commit it to Git or upload it to a public bucket. A checksum detects transfer corruption; obtain the checksum through your trusted transfer channel.</p>
+<h2 id="5-upload-to-ec2">5. Upload to EC2</h2>
+<p>Ask AWS infrastructure to place these four files in <strong><code>/opt/froth-incoming</code></strong>:</p>
+<ol>
+<li><code>frothai-aws-production-20261205.tgz</code></li>
+<li><code>frothai-aws-production-20261205.tgz.sha256</code></li>
+<li>The new Contabo state <code>.tgz</code></li>
+<li>Its <code>.sha256</code></li>
+</ol>
+<p>Use your approved private S3/SSM/file-transfer process. Your SSM shell access does not imply SCP or port-forwarding permission; neither is needed for this installer. No new public transfer port is required. Keep the incoming folder root-owned and private.</p>
+<p>Open your normal SSM shell from the Mac:</p>
+<div class="code-label">bash</div><pre><code>aws sso login --profile pritish/dev
+aws ssm start-session --target i-04c26455e1492c559 --region ap-south-1 --profile pritish/dev</code></pre>
+<p>Then on EC2:</p>
+<div class="code-label">bash</div><pre><code>sudo -i
+chmod 700 /opt/froth-incoming
+cd /opt/froth-incoming
+sha256sum -c frothai-aws-production-20261205.tgz.sha256
+sha256sum -c froth-contabo-production-state-TIMESTAMP.tgz.sha256
+mkdir -p /opt/froth-production
+chmod 700 /opt/froth-production
+tar -xzf frothai-aws-production-20261205.tgz -C /opt/froth-production
+cd /opt/froth-production/frothai-gateway
+sha256sum -c SHA256SUMS</code></pre>
+<p>Use the new <code>/opt/froth-production</code> location. Do not extract over an older deployment or copy its <code>.env</code>. If an old AWS application is already running on the same ports, the installer stops and asks for operator review; do not remove its volumes without checking their contents.</p>
+<h2 id="6-install-prerequisites-and-restore">6. Install prerequisites and restore</h2>
+<p>All commands in the remaining sections run <strong>on EC2 as root</strong>, from <code>/opt/froth-production/frothai-gateway</code>.</p>
+<div class="code-label">bash</div><pre><code>bash scripts/install-ubuntu-prereqs.sh
+python3 scripts/install-aws-production.py preflight
+python3 scripts/install-aws-production.py install \
+  --state-archive /opt/froth-incoming/froth-contabo-production-state-TIMESTAMP.tgz</code></pre>
+<p>The prerequisite script uses Docker&#x27;s Ubuntu repository and Caddy&#x27;s package repository. Existing conflicting container packages require operator review; nothing is uninstalled automatically. Caddy&#x27;s package may start its default welcome page; the Froth portal/inference are not published until section 8. If this VM already serves another application, have infrastructure review its existing Caddy setup first.</p>
+<p>Installation performs these steps:</p>
+<ol>
+<li>Verify archive checksums, safe archive paths and the signed, currently valid license.</li>
+<li>Generate fresh production DB passwords and control-plane/worker authentication tokens.</li>
+<li>Preserve the original credential-encryption key as <code>ENCRYPTION_KEY</code>, so encrypted provider keys and enrolled MFA still work. Never replace it with a new random value.</li>
+<li>Load exact running images from Contabo. Generate a new production-internal CA and three service certificates, and populate private Docker TLS volumes.</li>
+<li>Restore the PostgreSQL dump into an empty, separately named <code>frothai-prod</code> project. Verify provider secrets decrypt without printing them.</li>
+<li>Remove preproduction sessions, platform tokens, pending invitations/MFA enrollments, worker registration/health, request events, caches and quota counters. Preserve administrative audit history and add a migration audit event.</li>
+<li>Restore uploaded branding and start all four containers. Verify the control plane is initialized and both workers are ready with matching configuration revisions over verified HTTPS.</li>
+</ol>
+<p>Preserved: users/password hashes/roles and grants, completed MFA enrollment/recovery material, company/settings, provider credentials, connections/models, imported source IDs, configurations, prompts, guardrails, application inference-key hashes including revocation state, license and branding.</p>
+<p>A copied enrolled authenticator keeps working; users do not need to enroll again. Portal and platform-API sessions are deliberately invalidated, so administrators sign in again. Existing inference keys continue to work within their existing scopes. The enabled <code>pc-kb-que-2ad49a</code> configuration and its cache-off migration resolution come from the <strong>live export</strong>, not an old Mac snapshot. Other unresolved/disabled imports remain disabled.</p>
+<p>If architecture differs, the default install refuses. The explicit alternative is:</p>
+<div class="code-label">bash</div><pre><code>python3 scripts/install-aws-production.py install \
+  --state-archive /opt/froth-incoming/froth-contabo-production-state-TIMESTAMP.tgz \
+  --image-mode build</code></pre>
+<p>This builds the packaged source on EC2. It is a different artifact from the currently running Contabo images. Deploy/test that source in preproduction or a staging clone and repeat the developer/admin acceptance checklist before allowing production applications to use it. Internet access to pinned build images/package dependencies is needed.</p>
+<p>Do not run <code>setup.sh</code>, <code>restore-aws-data.sh</code>, <code>aws-compose.sh</code> or the old Mac migration package for this installation. Always use the <strong>production</strong> wrapper below; plain <code>docker compose</code> selects a different project.</p>
+<h2 id="7-private-readiness-and-backup">7. Private readiness and backup</h2>
+<div class="code-label">bash</div><pre><code>python3 scripts/install-aws-production.py verify
+sh scripts/aws-production-compose.sh ps
+curl --cacert certs/ca.crt https://127.0.0.1:8334/_froth/ready
+curl --cacert certs/ca.crt https://127.0.0.1:8134/_froth/ready
+curl --cacert certs/ca.crt https://127.0.0.1:8144/_froth/ready
+python3 scripts/backup-aws-production.py --output-dir /opt/froth-backups</code></pre>
+<p>Expected: all four containers healthy, control plane initialized, two ready workers with matching revisions, no telemetry spool/drop errors. The backup includes DB, decryption keys, license, UI files, branding and internal TLS material; protect it like the state export and copy it off-host. It does not include Docker images or Caddy&#x27;s public certificate storage. Retain the source release and private image export separately. This package does not schedule backups automatically; agree a retention/off-host backup policy before relying on production.</p>
+<p>Keep <code>certs/ca.key</code> private and outside public directories. Internal leaf certificates last 397 days; this script verifies existing certificates and does not automatically rotate/renew them. Schedule a maintenance renewal before expiry, replace the relevant TLS volume contents, restart one worker at a time and recheck readiness. Public Caddy ACME certificates renew automatically when their validation conditions remain available. A Cloudflare Origin certificate is separately managed by your operator.</p>
+<h2 id="8-publish-the-hostname-with-caddy">8. Publish the hostname with Caddy</h2>
+<p>First point the approved DNS name to the EC2 public/Elastic IP and confirm security-group rules. The command below replaces the entire host Caddyfile and backs up its managed files. Use it on the dedicated gateway VM; if Caddy already serves other sites, merge the generated gateway block into the existing configuration instead of using this replacement command.</p>
+<h3 id="option-a-public-certificate-managed-by-caddy">Option A: public certificate managed by Caddy</h3>
+<p>Recommended simplest direct-EC2 setup. Make the DNS record DNS-only while obtaining/testing the certificate. Caddy needs certificate validation connectivity, usually public TCP 80/443. Use a controlled test hostname first if you need public acceptance before assigning the final production hostname.</p>
+<div class="code-label">bash</div><pre><code>python3 scripts/publish-aws-production.py \
+  --domain frothaigw.com \
+  --replace-caddyfile
+systemctl status caddy --no-pager
+journalctl -u caddy -n 60 --no-pager</code></pre>
+<h3 id="option-b-cloudflare-proxy-with-your-origin-certificate">Option B: Cloudflare proxy with your Origin certificate</h3>
+<p>Use a Cloudflare Origin certificate covering <strong>the actual production hostname</strong> and Cloudflare SSL mode <strong>Full (strict)</strong>. Your old <code>placsoft.in</code> certificate may not cover <code>frothaigw.com</code>; check its SANs. Origin certificates are intended for Cloudflare-to-origin traffic and are not trusted as public browser certificates on a direct DNS-only connection.</p>
+<div class="code-label">bash</div><pre><code>python3 scripts/publish-aws-production.py \
+  --domain frothaigw.com \
+  --origin-cert /etc/ssl/cloudflare/frothaigw_origin.pem \
+  --origin-key /etc/ssl/cloudflare/frothaigw_origin.key \
+  --replace-caddyfile</code></pre>
+<p>The tool checks the hostname, expiry and matching key before configuring Caddy. It trusts the new internal CA for Caddy-to-container traffic, never disables TLS verification, routes <code>/v1/*</code> to both workers and sends portal/admin paths to the control plane. <code>/internal/*</code> and <code>/_froth/*</code> are not publicly exposed. Admin APIs share the public hostname and still require their normal authentication/RBAC; use your network restrictions if admin access should be private.</p>
+<p>Default client-address handling uses Caddy&#x27;s actual connection peer. Behind Cloudflare this may be a Cloudflare address, not the end user. Do not enable IP-based end-user policies or claim accurate client-IP analytics until you configure trusted Cloudflare proxy ranges and forwarded-header handling deliberately. Do not broadly trust arbitrary forwarded headers.</p>
+<p>Reference: <a href="https://caddyserver.com/docs/caddyfile/directives/reverse_proxy">Caddy reverse-proxy behavior</a>.</p>
+<h2 id="9-acceptance-before-switching-applications">9. Acceptance before switching applications</h2>
+<p>Visit <code>https://frothaigw.com</code>, sign in with your migrated admin account and complete MFA when enrolled. Do not create a second company or a fresh bootstrap user: the restored deployment is already initialized. If the existing superadmin cannot sign in, diagnose the restore rather than running setup again.</p>
+<p>Use the included Postman collection with the <strong>Froth AWS Production</strong> environment. Set <code>base_url</code> to the approved hostname and enter credentials privately. Imported API keys are retained as hashes and cannot be displayed or recovered; use the application&#x27;s existing key. Do not paste secrets into screenshots or shared logs.</p>
+<p>Checklist:</p>
+<ul>
+<li>Check users/roles, connections, model configs, prompts, guardrails, API-key scopes and license in the portal.</li>
+<li>Render <code>pp-crm-search-f9bade</code> and compare returned message content to the approved Contabo result.</li>
+<li>Call chat using <code>x-portkey-config: pc-kb-que-2ad49a</code>; verify HTTP 200 and the intended ILMU model. Supply a known-valid application key authorized for the resources. Do not enable unsupported imported configurations to make a test pass.</li>
+<li>Run a synthetic input guardrail block/redaction test and inspect its request trace.</li>
+<li>Check input/output tokens, latency, policy decisions, trace IDs and administrative audit events. Unpriced models should show unpriced usage; do not invent a model price.</li>
+<li>Check a wrong/revoked key is rejected and normal/read-only users cannot perform admin changes.</li>
+<li>Test each worker independently through its private endpoint with <code>curl --cacert certs/ca.crt</code>, then test the public endpoint. A single successful public call does not prove both workers served traffic.</li>
+<li>Test worker failover during a controlled window: stop runtime-a using the production wrapper, wait at least one health-check interval, send a short public call, then start runtime-a and verify both workers/revisions again. Do not stop both workers. Never use an active customer conversation for failover testing.</li>
+<li>Confirm integration behavior using the developer&#x27;s actual prompt-render + RAG-history + chat sequence. Portkey compatibility is the supported subset documented in the included developer manual, not blanket parity for every Portkey API.</li>
+</ul>
+<p>Minimal public examples (set the key privately; do not save shell history containing it):</p>
+<div class="code-label">bash</div><pre><code>read -rs FROTH_API_KEY
+export FROTH_API_KEY
+curl --fail-with-body https://frothaigw.com/v1/prompts/pp-crm-search-f9bade/render \
+  -H &quot;x-portkey-api-key: $FROTH_API_KEY&quot; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;variables&quot;:{}}&#x27;
+curl --fail-with-body https://frothaigw.com/v1/chat/completions \
+  -H &quot;Authorization: Bearer $FROTH_API_KEY&quot; \
+  -H &#x27;x-portkey-config: pc-kb-que-2ad49a&#x27; \
+  -H &#x27;Content-Type: application/json&#x27; \
+  -d &#x27;{&quot;model&quot;:&quot;ILMU-text&quot;,&quot;messages&quot;:[{&quot;role&quot;:&quot;user&quot;,&quot;content&quot;:&quot;Explain a VPN in one short sentence.&quot;}],&quot;max_tokens&quot;:80,&quot;temperature&quot;:0.2}&#x27;
+unset FROTH_API_KEY</code></pre>
+<p>Do not add the same rendered prompt twice. The legacy config-selection flow intentionally leaves rendering to the application. The prompt-render request accepts <code>variables</code>; legacy top-level generation options do not override config generation settings here.</p>
+<p>When accepted, switch one canary application base URL first. Keep its existing Portkey-compatible key/config/prompt IDs. Monitor errors, latency and tokens before moving the other applications. Application traffic and admin changes after the export do not synchronize between Contabo and AWS. Do not treat a stale preproduction restore as a production backup.</p>
+<h2 id="10-operations-failure-recovery-and-rollback">10. Operations, failure recovery and rollback</h2>
+<div class="code-label">bash</div><pre><code># All application operations use the same project/overlays.
+sh scripts/aws-production-compose.sh ps
+sh scripts/aws-production-compose.sh logs --tail=100 control-plane runtime-a runtime-b
+python3 scripts/install-aws-production.py verify
+python3 scripts/backup-aws-production.py --output-dir /opt/froth-backups</code></pre>
+<p>Never run <code>down -v</code>, <code>docker volume prune</code>, or a restore over production as troubleshooting. Do not share a complete <code>docker inspect</code>/environment output: it contains credentials. Container logs and request content may also be sensitive.</p>
+<p>The installer checkpoints phases under <code>.production-install/state.json</code> and holds an exclusive install lock. Rerunning the same archive resumes recorded phases; a completed install only rechecks health. A different archive is refused. If <code>.env</code> was created but the process crashed before recording <code>environment</code>, stop and have the operator review the files rather than deleting them blindly. If PostgreSQL restored successfully but a crash happened before phase <code>restored</code> was recorded, rerun refuses the populated database. Verify the original archive/checksum, database content and that this is the new isolated production project; then an operator may set the checkpoint to <code>restored</code> and rerun the same command. Do not change checkpoints merely to suppress an unexplained failure. Failed <code>pg_restore</code> uses a single transaction; it does not partially commit application tables.</p>
+<p>If private readiness fails, review the relevant component logs and license expiry, internal TLS, worker tokens and provider network connectivity. For unavailable ILMU credentials after restore, verify the preserved encryption key; do not rotate it as a fix. Caddy publication failures restore the previous managed Caddy files. Certificate issuance can still fail asynchronously after Caddy starts; inspect its journal and DNS/80/443 reachability.</p>
+<p>Before any production traffic, rollback is straightforward: leave applications on Contabo, restore DNS if changed, and stop only the new production application containers. Keep its DB volumes/backup for diagnosis. Once AWS receives real writes or requests, take a production backup and plan rollback from the current production state; do not overwrite it with the earlier preproduction snapshot. Rolling back a gateway image is separate from rolling back schema/data. This release does not automate destructive downgrade/restore operations.</p>
+<p>Protect backups off-host, test recovery on an isolated VM and define your RPO/RTO before launch. A private backup plus a private image export and release checksum is the minimum recovery set; infrastructure also owns public DNS, Caddy configuration/certificates, host access and AWS network recovery.</p>
+<h2 id="11-included-operator-developer-material">11. Included operator/developer material</h2>
+<ul>
+<li><code>docs/AWS-PRODUCTION-INSTALLATION.html</code>: readable version of this guide.</li>
+<li><code>docs/integration/PORTKEY-COMPATIBILITY.html</code>: supported URL-only migration contract and limitations.</li>
+<li><code>docs/integration/YTL-RAG-MIGRATION.html</code>: prompt render/RAG/chat developer flow.</li>
+<li><code>docs/integration/API-CATALOG.html</code>: endpoint catalog.</li>
+<li><code>docs/integration/postman/Froth-AI-Gateway.postman_collection.json</code> and <code>Froth-AWS-Production.postman_environment.json</code>: manual API tests; credentials blank.</li>
+<li><code>docs/AWS-PRODUCTION-VERIFICATION.md</code>: local packaging/test evidence and remaining operator acceptance.</li>
+</ul>
+<p>The package does not prove AWS connectivity or a successful production migration until these steps are run against the actual host and live Contabo export.</p></main></div></html>

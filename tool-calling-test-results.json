@@ -1,0 +1,56 @@
+{
+  "base_url": "https://frothaigw.roboticodigital.com",
+  "config_id": "pc-crm-co-951e30",
+  "checks": [
+    {
+      "test": "forced detect_intent",
+      "http": 200,
+      "seconds": 0.787,
+      "passed": true,
+      "trace_id": "72bad51f69e680a98bf97fbb12e0bb8ee5d4b3d1640651ea",
+      "usage": {
+        "completion_tokens": 27,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null
+        },
+        "prompt_tokens": 208,
+        "total_tokens": 235
+      },
+      "tool_call_count": 1,
+      "classification": "comparison"
+    },
+    {
+      "test": "tool result to final answer",
+      "http": 200,
+      "seconds": 1.058,
+      "passed": true,
+      "trace_id": "f56339ad0ff38900b649bb93bd7c8c356f53dc190eae4ba3",
+      "usage": {
+        "completion_tokens": 100,
+        "completion_tokens_details": {
+          "accepted_prediction_tokens": null,
+          "audio_tokens": null,
+          "reasoning_tokens": 0,
+          "rejected_prediction_tokens": null
+        },
+        "prompt_tokens": 77,
+        "prompt_tokens_details": {
+          "audio_tokens": null,
+          "cached_tokens": 0
+        },
+        "total_tokens": 177
+      }
+    },
+    {
+      "test": "buffered SSE function call",
+      "http": 200,
+      "seconds": 0.399,
+      "passed": true
+    }
+  ],
+  "passed": true,
+  "raw_prompts_outputs_and_keys_omitted": true
+}

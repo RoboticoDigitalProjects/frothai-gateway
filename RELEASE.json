@@ -1,0 +1,10 @@
+{
+  "product": "Froth AI Gateway",
+  "release": "20261205",
+  "kind": "aws-production-source-installer",
+  "state_source": "live Contabo export required",
+  "default_images": "promote exact running Contabo images; same architecture required",
+  "contains_secrets": false,
+  "files": 141,
+  "operator_acceptance_required": true
+}

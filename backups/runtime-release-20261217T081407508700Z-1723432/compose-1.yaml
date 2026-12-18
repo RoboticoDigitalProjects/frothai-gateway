@@ -1,0 +1,15 @@
+# Apply to a customer deployment alongside compose.yaml.
+x-license-env: &license-env
+  LICENSE_REQUIRED: "true"
+  LICENSE_FILE: /run/license/license.json
+  LICENSE_PUBLIC_KEY_FILE: /run/license/public.key
+services:
+  control-plane:
+    environment: *license-env
+    volumes: ["./config/license:/run/license:ro"]
+  runtime-a:
+    environment: *license-env
+    volumes: ["./config/license:/run/license:ro"]
+  runtime-b:
+    environment: *license-env
+    volumes: ["./config/license:/run/license:ro"]

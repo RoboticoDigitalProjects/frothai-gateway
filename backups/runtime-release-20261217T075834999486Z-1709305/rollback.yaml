@@ -1,0 +1,13 @@
+{
+  "services": {
+    "control-plane": {
+      "image": "frothai-runtime-rollback:20261217T075834999486Z-1709305-control-plane"
+    },
+    "runtime-a": {
+      "image": "frothai-runtime-rollback:20261217T075834999486Z-1709305-runtime-a"
+    },
+    "runtime-b": {
+      "image": "frothai-runtime-rollback:20261217T075834999486Z-1709305-runtime-b"
+    }
+  }
+}

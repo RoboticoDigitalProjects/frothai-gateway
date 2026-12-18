@@ -1,0 +1,140 @@
+{
+  "utc": "2026-12-07T08:23:35.420831+00:00",
+  "checks": [
+    {
+      "image": "gateway",
+      "complete": true,
+      "findings": [
+        {
+          "id": "CVE-2026-140044",
+          "package": "busybox",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r31"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "package": "busybox-binsh",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r31"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "package": "libcrypto3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "package": "libcrypto3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "package": "libssl3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "package": "libssl3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "package": "ssl_client",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r31"
+        }
+      ],
+      "passed": false
+    },
+    {
+      "image": "database",
+      "complete": true,
+      "findings": [
+        {
+          "id": "CVE-2026-140044",
+          "package": "busybox",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "package": "busybox-binsh",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "package": "libcrypto3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "package": "libcrypto3",
+          "severity": "HIGH",
+          "fixed": "3.5.9-r2"
+        },
+        {
+          "id": "CVE-2026-107494",
+          "package": "libssl3",
+          "severity": "HIGH",
+          "fixed": "3.5.10-r0"
+        },
+        {
+          "id": "CVE-2026-124709",
+          "package": "libssl3",
+          "severity": "HIGH",
+          "fixed": "3.5.9-r2"
+        },
+        {
+          "id": "CVE-2026-11979",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r5"
+        },
+        {
+          "id": "CVE-2026-86138",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r4"
+        },
+        {
+          "id": "CVE-2026-86139",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r4"
+        },
+        {
+          "id": "CVE-2026-86140",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r4"
+        },
+        {
+          "id": "CVE-2026-86142",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r4"
+        },
+        {
+          "id": "CVE-2026-86143",
+          "package": "libxml2",
+          "severity": "HIGH",
+          "fixed": "2.13.9-r4"
+        },
+        {
+          "id": "CVE-2026-140044",
+          "package": "ssl_client",
+          "severity": "HIGH",
+          "fixed": "1.37.0-r32"
+        }
+      ],
+      "passed": false
+    }
+  ],
+  "passed": false
+}

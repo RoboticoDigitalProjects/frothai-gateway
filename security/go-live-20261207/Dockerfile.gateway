@@ -1,0 +1,4 @@
+FROM frothai-production-gateway:20261205
+USER root
+RUN apk upgrade --no-cache
+USER 65532:65532

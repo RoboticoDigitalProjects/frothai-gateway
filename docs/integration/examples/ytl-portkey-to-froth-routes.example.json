@@ -1,0 +1,14 @@
+{
+  "routes": [
+    {
+      "portkey_config_id": "YOUR_PORTKEY_CONFIG_ID",
+      "prompt_id": null,
+      "froth_alias": "ytl-rag-ilmu-v31-no-template"
+    },
+    {
+      "portkey_config_id": "YOUR_PORTKEY_CONFIG_ID",
+      "prompt_id": "YOUR_PORTKEY_PROMPT_ID",
+      "froth_alias": "ytl-rag-ilmu-v31-with-template"
+    }
+  ]
+}
